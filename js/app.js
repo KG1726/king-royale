@@ -1,0 +1,594 @@
+/* King Royale: interfaccia, profilo, King Points, sigilli, modalità. Usa js/engine.js. */
+/* ================= interfaccia ================= */
+const $=id=>document.getElementById(id);
+const NAMES=['Tu','Livia','Enzo','Marta'];
+const FINALISTS=['Ottavio','Bianca','Ruggero','Fosca','Tancredi','Isotta','Lapo','Ginevra','Corrado','Elda'];
+const SAVE='king-royale-v1';
+const store={get(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}},del(k){try{localStorage.removeItem(k);}catch(e){}}};
+let G=null,tok=0,pick=null,fast=false,trickShown=0,restart=false,pendRej=null;
+class Abort extends Error{}
+class Restart extends Error{}
+const sleep=ms=>{const t=tok;return new Promise((res,rej)=>setTimeout(()=>t!==tok?rej(new Abort()):restart?rej(new Restart()):res(),fast?ms*.45:ms));};
+const save=()=>store.set(SAVE,{scores:G.scores,handIdx:G.handIdx,history:G.history,mult:G.mult,decretoUsed:G.decretoUsed,choice:G.choice,seq:G.seq,tour:G.tour,diff:G.diff,arcade:G.arcade,track:G.track});
+const PKEY='king-royale-profile-v1';
+const P=Object.assign({games:0,wins:0,hands:0,points:0,rating:0,arcade:1,perfect:0,slam:0,forced:0,ghost:0,martyr:0,architect:0,comeback:0,superWins:0,clean:0,cappotto:0,boia:0,banker:0,cold:0,lampo:0,pollo:0,broken:0,elo:1000},store.get(PKEY)||{});
+const saveP=()=>store.set(PKEY,P);
+if(!P.kp2){P.rating=(P.rating||0)*10;P.kp2=1;}
+let diff='medium';
+const LOOK={view:['3d','alto'],hand:['ventaglio','due file'],felt:['rosso','smeraldo','blu','viola'],back:['oro','rosso','notte']};
+const look={view:'3d',hand:'ventaglio',felt:'rosso',back:'oro'};
+const LOOKN={view:{'3d':'In prospettiva','alto':'Dall\'alto'},hand:{'ventaglio':'A ventaglio','due file':'Su due file'},felt:{rosso:'Rosso',smeraldo:'Smeraldo',blu:'Blu',viola:'Viola'},back:{oro:'Oro',rosso:'Rosso',notte:'Notte'}};
+function applyLook(){const d=document.body.dataset;d.view=look.view;d.felt=look.felt;d.back=look.back;}
+let snd=true,AC=null,dealAnim=false,homeTab='gioca',P0={};
+function av(i){
+  let m,s;
+  if(i===0){const t=titleOf(P.rating);m=t.mark;s=t.suit;}
+  else{m=G&&G.diff==='easy'?'3':G&&G.diff==='hard'?'K':'J';s=['','h','s','d'][i];}
+  return `<span class="av ${s&&red(s)?'red':''}">${m}${s?SYM[s]:''}</span>`;
+}
+function tone(f,d,type,vol,when,f2){
+  try{
+    if(!snd)return;
+    if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;AC=new C();}
+    if(AC.state==='suspended')AC.resume();
+    const t=AC.currentTime+(when||0),o=AC.createOscillator(),g=AC.createGain();
+    o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
+    g.gain.setValueAtTime(vol||.1,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+    o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02);
+  }catch(e){}
+}
+const SFX={
+  card:()=>tone(420,.09,'triangle',.14,0,90),
+  take:()=>tone(300,.14,'sine',.08,0,620),
+  turn:()=>tone(880,.12,'sine',.05),
+  deal:()=>{for(let k=0;k<8;k++)tone(520,.04,'triangle',.05,k*.07,220);},
+  note:()=>tone(660,.1,'triangle',.06),
+  good:()=>[523,659,784].forEach((f,k)=>tone(f,.18,'sine',.1,k*.12)),
+  bad:()=>{tone(330,.2,'sawtooth',.05);tone(247,.32,'sawtooth',.05,.17);},
+  win:()=>[523,659,784,1047].forEach((f,k)=>tone(f,.28,'triangle',.1,k*.14))
+};
+const DIFFN={easy:'Principiante',medium:'Intermedio',hard:'Esperto'};
+const savePrefs=()=>store.set(SAVE+'-prefs',{fast,diff,snd,look});
+const TITLES=[[100000,"L'Innominabile",'♛'],[68000,"L'Asso Sovrano",'A'],[48000,'Il Re Consacrato','K'],[32000,'La Dama Velata','Q'],[20000,'Il Fante Giurato','J'],[12000,'Il Dieci Alfiere','10'],[6000,"Il Sette d'Arme",'7'],[2000,'Lo Scarto Errante','3'],[0,'Il Due Mendico','2']];
+const DIV=['s','c','d','h'];
+function titleOf(r){
+  const i=TITLES.findIndex(t=>r>=t[0]),t=TITLES[i],up=i>0?TITLES[i-1]:null;
+  const full=(k,d)=>TITLES[k][1]+(k>=2?' di '+SNAME[DIV[d]]:'');
+  if(i<2)return{name:t[1],rank:t[1],mark:t[2],suit:null,div:-1,min:t[0],next:up?[up[0],up[1]]:null};
+  const span=(up[0]-t[0])/4,d=Math.min(3,Math.floor((r-t[0])/span));
+  return{name:full(i,d),rank:t[1],mark:t[2],suit:DIV[d],div:d,min:Math.round(t[0]+d*span),next:d<3?[Math.round(t[0]+(d+1)*span),full(i,d+1)]:[up[0],full(i-1,0)]};
+}
+const TIERS=[[100,'Leggenda'],[40,'Diamante'],[15,'Oro'],[5,'Argento'],[1,'Bronzo']];
+const SEALS=[
+  ['perfect','Lo Spettro','Chiudi una mano negativa senza prendere penalità.'],
+  ['slam','Il Tiranno','Fai 10 o più prese in una Dichiarazione.'],
+  ['forced','Il Cecchino','Scarica il Re di Cuori o l\'8 di Quadri su un avversario.'],
+  ['wins','L\'Imbattuto','Vinci una partita.'],
+  ['ghost','Il Fantasma','Vinci senza essere mai stato primo prima dell\'ultima mano.'],
+  ['martyr','Il Martire','Perdi 250 o più punti in una mano e chiudi tra i primi due.'],
+  ['architect','L\'Architetto','Compra una dichiarazione e mantieni le prese promesse.'],
+  ['comeback','Il Ribaltone','Sei ultimo dopo il Domino e vinci la partita.'],
+  ['superWins','Corona Insanguinata','Vinci un Super King da 52 mani.'],
+  ['clean','Mani Pulite','Chiudi tutte le mani negative di una partita senza penalità.'],
+  ['cappotto','Cappotto','Fai tutte e 13 le prese in una Dichiarazione.'],
+  ['boia','Il Boia','Rifila il Re di Cuori a chi è primo in classifica.'],
+  ['banker','Il Banchiere','Vendi una dichiarazione e il compratore non la mantiene.'],
+  ['cold','Sangue Freddo','Riesci in una Chiamata del Sovrano.'],
+  ['lampo','Lampo','Chiudi il Domino quando agli altri restano almeno 12 carte.'],
+  ['champ','Il Campione','Vinci un torneo a 16.'],
+  ['pollo','Il Pollo','Prendi Re di Cuori e 8 di Quadri nella stessa partita.',1],
+  ['broken','Cuore Infranto','Prendi tutte e 13 le cuori in No Cuori.',1]];
+function arcadeObjective(level){
+  const zero=(h,c)=>{const e=h.find(x=>x.c===c);return !e||e.pts[0]>=0;};
+  if(level===1)return{description:'Vinci la partita piazzandoti al primo posto.',check:w=>w};
+  const t=Math.floor(level/10)*10+(level%10)*5,cy=level%5;
+  if(cy===1)return{description:`Vinci la partita con un punteggio finale superiore a ${t}.`,check:(w,sc)=>w&&sc>t};
+  if(cy===2){const c=level<20?'no_king_hearts':level<40?'no_hearts':level<60?'no_queens':'no_kj';
+    return{description:`Vinci la partita senza prendere penalità nella mano ${INFO[c].name}.`,check:(w,sc,h)=>w&&zero(h,c)};}
+  if(cy===3)return{description:`Vinci la partita con un punteggio superiore a ${t+15}.`,check:(w,sc)=>w&&sc>t+15};
+  if(cy===4){const a=level<50?'no_kj':'no_last_two',b=level<50?'no_8_diamonds':'no_queens';
+    return{description:`Vinci schivando le penalità in ${INFO[a].name} e ${INFO[b].name}.`,check:(w,sc,h)=>w&&zero(h,a)&&zero(h,b)};}
+  return{description:'Arriva primo e chiudi in positivo (punteggio sopra 0).',check:(w,sc)=>w&&sc>0};
+}
+function handStats(pts){
+  const c=G.contract;P.hands++;
+  if(c.startsWith('no_')&&pts[0]>=0)P.perfect++;
+  if(c==='decl'&&G.tricksWon[0]>=10)P.slam++;
+  if(c==='decl'&&G.buyer===0&&G.tricksWon[0]>=G.sold)P.architect++;
+  if(c==='decl'&&G.tricksWon[0]===13)P.cappotto++;
+  if(c==='decl'&&G.declarer===0&&G.buyer!=null&&G.tricksWon[G.buyer]<G.sold)P.banker++;
+  if(c==='decl'&&G.sovereign&&G.declarer===0&&G.buyer==null&&G.tricksWon[0]>=10)P.cold++;
+  if(c==='domino'&&G.domWinner===0&&G.hands.reduce((a,h)=>a+h.length,0)>=12)P.lampo++;
+  if(c==='no_hearts'&&pts[0]===-325)P.broken++;
+  if(pts[0]<=-250)G.track.bigHit=true;
+  if(G.handIdx<totalHands(G)){const sc=G.scores;
+    if(sc.every((v,i)=>i===0||v<sc[0]))G.track.everFirst=true;
+    if(c==='domino'&&G.handIdx<=13&&sc.every((v,i)=>i===0||v>sc[0]))G.track.lastAfterDomino=true;}
+  saveP();
+}
+/* King Points = Punti Vittoria (piazzamento) + Punti Abilità (imprese e catastrofi), per durata e difficoltà */
+/* King Points come da "Le Leggi dell'Arena": Punti Vittoria (base del tavolo) + Punti Abilità */
+function kingPoints(place){
+  const sc=G.scores,H=G.history,items=[],add=(t,v)=>{if(v)items.push([t,v]);},pos=sc[0]>=0;
+  const B={easy:[500,200],medium:[1500,600],hard:[4000,1600]}[G.diff]||[1500,600],len=G.mult||1;
+  const wp=place===1?B[0]:place===2?(pos?.2*B[0]:-.5*B[1]):place===3?(pos?.05*B[0]:-.75*B[1]):-B[1];
+  add(place===1?'Il Trionfatore':place===4?'Lo Sconfitto':pos?'Il Sopravvissuto':'Il Caduto',Math.round(wp*len));
+  const FULL={no_tricks:[-325,75],no_hearts:[-325,60],no_kj:[-400,40],no_queens:[-300,30]};
+  const negs=H.filter(h=>h.c.startsWith('no_')),dec=H.filter(h=>h.c==='decl'&&h.tw!=null);
+  let def=0,crash=0;
+  negs.forEach(h=>{const f=FULL[h.c];if(!f)return;if(h.pts[0]>=0)def+=f[1];else if(h.pts[0]<=f[0])crash-=f[1];});
+  add('La Difesa Perfetta',def);
+  if(negs.length>=7&&negs.every(h=>h.pts[0]>=0))add(`L'Intoccabile`,1000);
+  add('10+ prese in Dichiarazione',50*dec.filter(h=>h.tw>=10&&h.tw<13).length);
+  add('Il Cappotto',1000*dec.filter(h=>h.tw===13).length);
+  const posH=H.filter(h=>h.c==='decl'||h.c==='plus_tricks');
+  if(posH.length&&posH.every(h=>h.tws)){const t=[0,1,2,3].map(i=>posH.reduce((a,h)=>a+h.tws[i],0));if(t.every((v,i)=>i===0||v<t[0]))add(`Generale d'Armata`,150);}
+  add('Il Mercenario Spietato',100*dec.filter(h=>h.buy>0&&h.tw>=h.buy+5).length);
+  add('Chiamata del Sovrano',300*dec.filter(h=>h.sov&&h.tw>=10).length);
+  add('Scommesse',H.filter(h=>h.bet&&h.bet[0]).reduce((a,h)=>a+(h.pts[0]>0?30:-30),0));
+  add('Lo Schianto',crash);
+  if(negs.length){const t=[0,1,2,3].map(i=>negs.reduce((a,h)=>a+h.pts[i],0));if(t.every((v,i)=>i===0||v>t[0]))add('Lo Zimbello Reale',-100);}
+  add('Promessa Infranta',-200*dec.filter(h=>h.buy>0&&h.tw<h.buy&&h.pts[0]<0).length);
+  if(G.tour&&G.tour.stage===2)add(place===1?'Campione del torneo':'Finalista',place===1?2000:300);
+  return{items,mult:1,total:items.reduce((a,x)=>a+x[1],0)};
+}
+function kingPointsOld(place){
+  const sc=G.scores,H=G.history,items=[],add=(t,v)=>{if(v)items.push([t,v]);},pos=sc[0]>=0;
+  add(['Vittoria','Secondo posto','Terzo posto','Ultimo posto'][place-1],place===1?100:place===2?(pos?20:-20):place===3?(pos?5:-30):-40);
+  const Z={no_tricks:5,no_hearts:4,no_kj:2,no_queens:1,no_king_hearts:1,no_8_diamonds:1,no_last_two:1};
+  let def=0,cat=0,att=0;const negs=H.filter(h=>h.c.startsWith('no_'));
+  negs.forEach(h=>{
+    if(h.pts[0]>=0)def+=Z[h.c];
+    if((h.c==='no_king_hearts'||h.c==='no_8_diamonds')&&h.pts[0]<0)cat-=10;
+    if((h.c==='no_hearts'||h.c==='no_tricks')&&h.pts[0]<=-175)cat-=5;});
+  add('Difesa perfetta',def);
+  if(negs.length>=7&&negs.every(h=>h.pts[0]>=0))add(`L'Intoccabile`,100);
+  H.forEach(h=>{
+    if(h.c!=='decl'||h.tw==null)return;
+    if(h.tw===13)att+=100;else if(h.tw>=10)att+=20;
+    if(h.sov&&h.tw>=10)att+=30;
+    if(h.buy>0){if(h.tw>=h.buy+5)att+=10;if(h.tw<h.buy)cat-=20;}});
+  add(`Dominio dell'attacco`,att);
+  add('Scommesse',H.filter(h=>h.bet&&h.bet[0]).reduce((a,h)=>a+(h.pts[0]>0?3:-3),0));
+  add('Catastrofi',cat);
+  if(G.tour&&G.tour.stage===2)add(place===1?'Campione del torneo':'Finalista',place===1?200:30);
+  const mult=(G.mult||1)*(G.diff==='easy'?.5:G.diff==='hard'?1.5:1);
+  return{items,mult,total:Math.round(items.reduce((a,x)=>a+x[1],0)*mult)};
+}
+/* ELO a quattro: confronto con ciascun avversario; i bot hanno un ELO fisso per difficoltà */
+function eloDelta(){
+  const me=P.elo||1000,bot={easy:800,medium:1000,hard:1200}[G.diff]||1000,sc=G.scores;let s=0;
+  for(let i=1;i<4;i++)s+=(sc[0]>sc[i]?1:sc[0]===sc[i]?.5:0)-1/(1+Math.pow(10,(bot-me)/400));
+  return Math.round(40*(G.seq?.6:1)*s/3);
+}
+function endGame(){
+  const sc=G.scores,place=1+sc.filter(v=>v>sc[0]).length,win=place===1;
+  const K=kingPoints(place),E=eloDelta();let d=K.total,arc='';
+  P.games++;P.points+=sc[0];
+  if(win){P.wins++;if(G.mult===4)P.superWins++;if(!G.track.everFirst)P.ghost++;if(G.track.lastAfterDomino)P.comeback++;}
+  if(G.track.bigHit&&place<=2)P.martyr++;
+  const negH=G.history.filter(h=>h.c.startsWith('no_')),took=c=>G.history.some(h=>h.c===c&&h.pts[0]<0);
+  if(negH.length>=7&&negH.every(h=>h.pts[0]>=0))P.clean++;
+  if(took('no_king_hearts')&&took('no_8_diamonds'))P.pollo++;
+  if(G.arcade){const o=arcadeObjective(G.arcade);
+    if(o.check(win,sc[0],G.history)){d+=250;K.items.push(['Obiettivo Arcade',250]);if(P.arcade===G.arcade&&P.arcade<100)P.arcade++;
+      arc=`<p><b class="pos">Obiettivo raggiunto.</b> ${G.arcade<100?'Sali al livello '+P.arcade+'.':'Hai completato l\'Arcade.'}</p>`;}
+    else arc=`<p><b class="neg">Obiettivo mancato.</b> ${o.description}</p>`;}
+  if(G.tour&&G.tour.stage===2&&win)P.champ=(P.champ||0)+1;
+  /* Forgiatura: ogni sigillo che sale di grado in questa partita dà King Points */
+  const tierIdx=n=>TIERS.filter(t=>n>=t[0]).length,TB=[0,100,250,600,1500,4000];let forge=0;
+  SEALS.forEach(x=>{if(x[3])return;const a=tierIdx(P0[x[0]]||0),b=tierIdx(P[x[0]]||0);for(let k=a+1;k<=b;k++)forge+=TB[k];});
+  if(forge){d+=forge;K.items.push(['Forgiatura dei sigilli',forge]);}
+  const before=titleOf(P.rating).name;P.rating=Math.max(0,P.rating+d);P.elo=Math.max(100,(P.elo||1000)+E);const after=titleOf(P.rating).name;
+  saveP();
+  return arc+`<div class="eyebrow">King Points</div><div class="recap">${K.items.map(x=>`<div><span>${x[0]}</span><b class="${cls(x[1])}">${sgn(x[1])}</b></div>`).join('')}<div><span>Totale${K.mult!==1?' (×'+String(K.mult).replace('.',',')+')':''}</span><b class="${cls(d)}">${sgn(d)} KP</b></div><div><span>ELO</span><b>${P.elo} <em class="${cls(E)}">${sgn(E)}</em></b></div></div><p>Hai ${P.rating} King Points.${after!==before?(d<0?` Sei stato declassato: ora sei <b>${after}</b>.`:` Nuovo titolo: <b>${after}</b>.`):''}</p>`;
+}
+function profileSheet(){
+  const t=titleOf(P.rating),pct=t.next?Math.round(100*(P.rating-t.min)/(t.next[0]-t.min)):100;
+  return `<div class="eyebrow">Profilo</div><div class="trow"><div class="card ${t.suit&&red(t.suit)?'red':''}"><span class="r">${t.mark}</span>${t.suit?`<span class="u">${SYM[t.suit]}</span>`:''}</div><h2>${t.name}</h2></div><div class="ladder">${TITLES.slice().reverse().map(x=>`<span class="${x[1]===t.rank?'cur':P.rating>=x[0]?'done':''}">${x[2]}</span>`).join('')}</div>${t.suit?`<div class="ladder">${DIV.map((x,k)=>`<span class="${k===t.div?'cur':k<t.div?'done':''}">${SYM[x]} ${SNAME[x]}</span>`).join('')}</div>`:''}<div class="bar"><i style="width:${pct}%"></i></div><p>${P.rating} King Points${t.next?`. Mancano ${t.next[0]-P.rating} punti al titolo ${t.next[1]}.`:'.'}</p>`+
+    `<div class="stats">${[['King Points',P.rating],['ELO',P.elo||1000],['Partite',P.games],['Vittorie',P.wins],['Mani giocate',P.hands],['Livello Arcade',P.arcade+'/100']].map(x=>`<div><b>${x[1]}</b><span>${x[0]}</span></div>`).join('')}</div>`+
+    [0,1].map(sh=>`<div class="eyebrow">${sh?'Sigilli della vergogna':'Sigilli'}</div><div>${SEALS.filter(x=>!!x[3]==!!sh).map(x=>{const n=P[x[0]]||0,ti=TIERS.find(t=>n>=t[0]),nx=TIERS.slice().reverse().find(t=>n<t[0]);
+      return `<div class="seal ${ti?'':'off'}"><div><b>${x[1]}</b><span>${x[2]}</span></div><div class="tier">${ti?ti[1]:(sh?'Mai successo':'Da sbloccare')}<small>${n}${nx?' / '+nx[0]:''}</small></div></div>`;}).join('')}</div>`).join('')+
+    `<p>I progressi sono salvati solo su questo dispositivo.</p>`;
+}
+const sgn=n=>(n>0?'+':n<0?'−':'')+Math.abs(n);
+const cls=n=>n>0?'pos':n<0?'neg':'';
+const red=s=>s==='h'||s==='d';
+const cardHTML=(c,extra)=>`<button type="button" class="card ${red(c.s)?'red':''} ${extra||''}" data-id="${c.id}" data-s="${SYM[c.s]}" aria-label="${rl(c.r)} di ${SNAME[c.s]}"><span class="r">${rl(c.r)}</span><span class="u">${SYM[c.s]}</span></button>`;
+const cardName=c=>rl(c.r)+SYM[c.s];
+
+function setStatus(t,warn){const s=$('status');s.textContent=t||'';s.className=warn?'warn':/^Tocca a te/.test(t||'')?'mine':'';}
+function contractLabel(){
+  if(!G||!G.contract)return 'King Royale';
+  if(G.picking)return 'Scelta del contratto';
+  let n=INFO[G.contract].name;
+  if(G.contract==='decl'){n+=G.choice?' '+Math.min(8,G.history.filter(h=>h.c==='decl').length+(G.done?0:1))+'/8':(G.seq?'':' '+(G.handIdx%13-7)+'/4');if(G.trump)n+=' '+SYM[G.trump];if(G.sovereign)n+=' ♛';}
+  return n;}
+function subLine(i,live){
+  if(G.contract==='domino')return G.hands[i].length+' carte';
+  const goal=G.buyer===i?'/'+G.sold:(G.sovereign&&G.declarer===i?'/10':'');
+  return 'Prese '+G.tricksWon[i]+goal+(live[i]?` · <span class="${cls(live[i])}">${sgn(live[i])}</span>`:'');}
+function renderAll(){
+  const inHand=G&&G.hands&&!G.done;
+  $('hContract').textContent=contractLabel();
+  $('hMeta').textContent=G&&G.contract?`${G.tour?(G.tour.stage===2?'Finale · ':'Torneo · '):''}${G.arcade?'Arcade '+G.arcade+' · ':''}Mano ${Math.min(G.handIdx+1,totalHands(G))}/${totalHands(G)}${G.picking?'':' · '+INFO[G.contract].val}`:'King Royale';
+  const live=inHand?scoreHand(G):[0,0,0,0];
+  const top=G?Math.max(...G.scores):0,lead=G&&G.history.length&&G.scores.filter(v=>v===top).length===1?G.scores.indexOf(top):-1;
+  for(let i=1;i<4;i++){
+    const el=$('seat'+i);
+    el.className='seat'+(inHand&&!G.over&&G.turn===i?' on':'');
+    const sc=G?G.scores[i]:0,k=inHand?Math.max(0,Math.min(6,Math.ceil(G.hands[i].length/13*6))):0;let fan='';
+    for(let j=0;j<k;j++)fan+=`<span style="left:${(22-(k-1)*3.5+j*7).toFixed(1)}px;transform:rotate(${(j-(k-1)/2)*8}deg)"></span>`;
+    el.innerHTML=`<div class="avc">${NAMES[i][0]}${lead===i?'<u>♛</u>':''}</div><div class="n">${NAMES[i]}${inHand&&G.bets&&G.bets[i]?'<i>S</i>':''}${inHand&&G.dealer===i?'<i>M</i>':''}<b class="${cls(sc)}">${sc}</b></div>${inHand?`<div class="fanb" aria-hidden="true">${fan}</div>`:''}<div class="s">${inHand?subLine(i,live):'&nbsp;'}</div>`;
+  }
+  const me=$('me');
+  me.className=inHand&&!G.over&&G.turn===0?'on':'';
+  const ms=G?G.scores[0]:0;
+  me.innerHTML=`<span class="avc">${NAMES[0][0]}${lead===0?'<u>♛</u>':''}</span><span class="mi"><em>${NAMES[0]}${inHand&&G.bets&&G.bets[0]?' <i>S</i>':''}${inHand&&G.dealer===0?' <i>M</i>':''}</em><small>${inHand?subLine(0,live):''}</small></span><b class="${cls(ms)}">${ms}</b>`;
+  const dom=inHand&&G.contract==='domino';
+  $('table').classList.toggle('dom',!!dom);
+  $('domino').hidden=!dom;$('trick').hidden=!!dom;
+  if(dom)renderDomino();else renderTrick();
+  renderHand();
+}
+function renderHand(){
+  const el=$('hand');
+  if(!G||!G.hands||G.done){el.innerHTML='';el.className='';el.style.height='';return;}
+  const h=G.hands[0],n=h.length,W=el.clientWidth||340,VH=window.innerHeight||780,cw=Math.min(W*.19,VH*.135,104);
+  const step=n>1?Math.min(cw*.66,(W-cw-36)/(n-1)):0,x0=(W-(cw+step*(n-1)))/2;
+  el.style.setProperty('--cw',cw.toFixed(1)+'px');el.style.height=(cw*1.42+52).toFixed(0)+'px';
+  el.className=(pick?'picking':'')+(dealAnim?' deal':'');
+  if(look.hand==='due file'){
+    const per=n>7?Math.ceil(n/2):n,rows=n>per?2:1,c2=Math.min((W-6*4)/7,VH*.105,84),rh=c2*1.42+6;
+    el.style.setProperty('--cw',c2.toFixed(1)+'px');el.style.height=(rows*rh+12).toFixed(0)+'px';
+    el.innerHTML=h.map((c,k)=>{const ok=pick&&pick.ids.has(c.id),r=k<per?0:1,m=r?n-per:per,j=r?k-per:k,x=(W-(m*c2+(m-1)*4))/2+j*(c2+4);
+      return cardHTML(c,ok?'ok':'').replace('<button',`<button style="--i:${k};left:${x.toFixed(1)}px;top:${(8+r*rh).toFixed(0)}px;transform:${ok?'translateY(-6px)':'none'}"`);}).join('');
+    return;
+  }
+  el.innerHTML=h.map((c,k)=>{const ok=pick&&pick.ids.has(c.id),a=(k-(n-1)/2)*1.5;
+    return cardHTML(c,ok?'ok':'').replace('<button',`<button style="--i:${k};left:${(x0+step*k).toFixed(1)}px;transform:rotate(${a}deg)${ok?' translateY(-20px)':''}"`);}).join('');
+}
+function renderTrick(){
+  const el=$('trick'),t=G&&G.trick?G.trick:[];
+  if(t.length<trickShown||!t.length){el.innerHTML='';el.classList.remove('collect');trickShown=0;}
+  for(let i=trickShown;i<t.length;i++){
+    const d=document.createElement('div');d.className='tc t'+t[i].p;d.innerHTML=cardHTML(t[i].card);el.appendChild(d);}
+  trickShown=t.length;
+}
+function renderDomino(){
+  const hand=G.hands[0];
+  $('domino').innerHTML=['d','h','c','s'].map(s=>{
+    const b=G.board[s];let cells='';
+    for(let v=1;v<=13;v++){
+      const r=v===1?14:v,inb=b&&v>=b[0]&&v<=b[1];
+      const next=!inb&&G.domStarted&&(v===7||(b&&(v===b[0]-1||v===b[1]+1)))&&hand.some(c=>c.s===s&&c.r===r);
+      cells+=`<div class="dc ${inb?'in':''} ${inb&&red(s)?'red':''} ${G.domLast===s+r?'new':''} ${next?'next':''}">${rl(r)}</div>`;}
+    return `<div class="drow"><div class="dl" style="color:${red(s)?'#ff8a80':'#fff'}">${SYM[s]}</div>${cells}</div>`;
+  }).join('');
+  G.domLast=null;
+}
+
+/* prompts */
+function ask(html){
+  const t=tok,p=$('panel');
+  return new Promise((res,rej)=>{pendRej=rej;p.innerHTML=html;p.hidden=false;
+    p.onclick=e=>{const b=e.target.closest('[data-v]');if(!b||t!==tok)return;p.hidden=true;p.onclick=null;pendRej=null;res(b.dataset.v);};});
+}
+async function note(html,ms){const p=$('panel');p.onclick=null;SFX.note();p.innerHTML=html;p.hidden=false;try{await sleep(ms);}finally{p.hidden=true;}}
+function askModal(html){
+  const t=tok,m=$('modal');
+  return new Promise(res=>{m.className='';m.innerHTML=`<div class="sheet">${html}</div>`;m.hidden=false;
+    m.onclick=e=>{const b=e.target.closest('[data-v]');if(!b||t!==tok)return;m.hidden=true;m.onclick=null;res(b.dataset.v);};});
+}
+function info(html){
+  const m=$('modal'),busy=!m.hidden;if(busy)return;
+  m.className='';m.innerHTML=`<div class="sheet">${html}<button class="btn ghost" type="button" data-close>Chiudi</button></div>`;m.hidden=false;
+  m.onclick=e=>{const a=e.target.closest('[data-act]');
+    if(a){menuAct(a.dataset.act);return;}
+    if(e.target===m||e.target.closest('[data-close]')){m.hidden=true;m.onclick=null;}};
+}
+function humanPick(legal){
+  return new Promise((res,rej)=>{pendRej=rej;pick={ids:new Set(legal.map(c=>c.id)),res};renderHand();});
+}
+$('hand').addEventListener('click',e=>{
+  const b=e.target.closest('.card');if(!b||!pick)return;
+  const id=b.dataset.id,card=G.hands[0].find(c=>c.id===id);
+  if(!pick.ids.has(id)){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');setStatus(whyIllegal(G,0,card),true);return;}
+  const r=pick.res;pick=null;pendRej=null;r(card);
+});
+
+/* fasi di gioco */
+async function intro(){
+  const c=G.contract,i=INFO[c],bet=BETC.includes(c);
+  const v=await ask(`<div class="eyebrow">Mano ${G.handIdx+1} di ${totalHands(G)} · ${G.chosenBy>=0?(G.chosenBy===0?'scelta da te':'scelta da '+NAMES[G.chosenBy]):'mazziere '+NAMES[G.dealer]}</div><h2>${i.name}</h2><div class="val">${i.val}</div><p>${i.desc}</p>${bet?'<button class="btn ghost" type="button" data-v="bet">Scommetto: zero penalità (+50 o −50)</button>':''}<button class="btn" type="button" data-v="go">Gioca</button>`);
+  if(bet){
+    G.bets=[v==='bet',botBets(G,1),botBets(G,2),botBets(G,3)];renderAll();
+    const who=[0,1,2,3].filter(k=>G.bets[k]).map(k=>NAMES[k]);
+    await note(`<div class="eyebrow">La Scommessa</div><h2>${who.length?who.join(', '):'Nessuno scommette'}</h2><p>${who.length?'Chi ha scommesso guadagna 50 punti se chiude senza penalità, altrimenti ne perde 50.':'Si gioca senza scommesse.'}</p>`,1700);
+  }
+}
+async function chooseContract(cs){
+  const p=cs.chooser;let c;G.picking=true;renderAll();
+  if(p===0)c=await ask(`<div class="eyebrow">Sei il mazziere · mano ${G.handIdx+1} di 24</div><h2>Scegli il contratto</h2><p>Ti restano ${3-cs.myNeg} negative e ${2-cs.myDec} dichiarazioni. Ogni negativa si gioca al massimo due volte.</p><div class="picks">${cs.opts.map(o=>`<button class="btn ${o==='decl'?'wide':'ghost'}" type="button" data-v="${o}">${INFO[o].name}<small>${INFO[o].val}</small></button>`).join('')}</div>`);
+  else{setStatus(NAMES[p]+' sceglie il contratto…');await sleep(1200);c=botChoose(G,p,cs.opts);}
+  G.picking=false;G.forceC=c;G.chosenBy=p;setContract(G,c);renderAll();
+}
+const suitButtons=()=>`<div class="suits">${SUITS.map(s=>`<button type="button" class="${red(s)?'red':''}" data-v="${s}">${SYM[s]}<small>${SNAME[s]}</small></button>`).join('')}</div>`;
+async function pickTrump(title,o){
+  let sov=false;
+  for(;;){
+    const v=await ask(`<div class="eyebrow">${title}</div><h2>Scegli la briscola</h2>${suitButtons()}`+
+      (o.sov?`<button class="btn ghost" type="button" data-v="sov">${sov?'♛ Chiamata del Sovrano attiva (tocca per togliere)':'Chiamata del Sovrano: 10 prese +300, altrimenti −300'}</button>`:'')+
+      (o.sell?`<button class="btn ghost" type="button" data-v="sell">Vendi la dichiarazione</button>`:''));
+    if(v==='sov'){sov=!sov;continue;}
+    return {v,sov};
+  }
+}
+async function weakRedeal(){
+  for(let n=0;n<3;n++){
+    let who=-1;
+    for(let p=0;p<4&&who<0;p++){const f=strength(G.hands[p]);
+      if(f>=4)continue;
+      if(p!==0)who=p;
+      else if((await ask(`<div class="eyebrow">Scelta passaggio</div><h2>Carte deboli</h2><p>Le tue carte per la Dichiarazione sono molto deboli (forza ${f}, il minimo è 4). Vuoi passarle e far ridare le carte?</p><div class="row"><button class="btn ghost" type="button" data-v="n">Le tengo</button><button class="btn" type="button" data-v="y">Passo</button></div>`))==='y')who=0;}
+    if(who<0)return;
+    await note(`<div class="eyebrow">Dichiarazione</div><h2>${NAMES[who]} ${who===0?'passi':'passa'} le carte</h2><p>Mano troppo debole: si ridanno le carte.</p>`,1500);
+    deal(G);renderAll();
+  }
+}
+async function trumpPhase(){
+  const d=G.dealer;let chooser=d,offer=0;
+  const pr=n=>n+' '+(n===1?'presa':'prese');
+  if(d===0){
+    const r=await pickTrump('Sei il mazziere',{sov:true,sell:true});
+    if(r.v==='sell')offer=+(await ask(`<div class="eyebrow">Vendi la dichiarazione</div><h2>Quante prese vendi?</h2><p>Chi compra ti paga 50 punti a presa, sceglie la briscola e apre.</p><div class="nums">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button class="btn" type="button" data-v="${n}">${n}</button>`).join('')}</div>`));
+    else{G.trump=r.v;G.sovereign=r.sov;}
+  }else{
+    setStatus(NAMES[d]+' decide la briscola…');await sleep(900);
+    offer=botSellOffer(G.hands[d],d);
+    if(!offer){G.trump=bestTrump(G.hands[d]).s;G.sovereign=botSovereign(G.hands[d],d);}
+  }
+  if(offer){
+    let high=offer,highP=-1,active=[1,2,3].map(k=>(d+k)%4);
+    const log=[`<span><b>${NAMES[d]}</b> ${d===0?'vendi':'vende'} ${pr(offer)}</span>`];
+    const show=()=>`<div class="eyebrow">Asta della dichiarazione</div><div class="log">${log.join('')}</div>`;
+    await note(show(),1100);
+    while(active.length&&!(active.length===1&&active[0]===highP)){
+      for(const p of active.slice()){
+        if(p===highP)continue;
+        const next=highP<0?high:high+1;let bid=false;
+        if(next<=13){
+          if(p===0)bid=(await ask(show()+`<p>Compri ${pr(next)}? Paghi ${next*50} punti a ${NAMES[d]}, scegli la briscola e apri. Se ne fai meno perdi 100 punti per ogni presa mancante.</p><div class="row"><button class="btn ghost" type="button" data-v="n">Rifiuto</button><button class="btn" type="button" data-v="y">${highP<0?'Accetto '+next:'Rilancio a '+next}</button></div>`))==='y';
+          else bid=botBuys(G.hands[p],next,p);
+        }
+        if(bid){high=next;highP=p;log.push(`<span><b>${NAMES[p]}</b> ${p===0?'compri':'compra'} ${pr(high)}</span>`);}
+        else{active=active.filter(x=>x!==p);log.push(`<span><b>${NAMES[p]}</b> ${p===0?'rifiuti':'rifiuta'}</span>`);}
+        await note(show(),850);
+        if(active.length===1&&active[0]===highP)break;
+      }
+    }
+    if(highP>=0){G.buyer=highP;G.sold=high;chooser=highP;}
+    if(chooser===0){const r=await pickTrump(highP===0?'Hai comprato la dichiarazione':'Asta fallita: devi dichiarare tu',{sov:highP<0,sell:false});G.trump=r.v;G.sovereign=r.sov&&highP<0;}
+    else{G.trump=bestTrump(G.hands[chooser]).s;if(highP<0)G.sovereign=botSovereign(G.hands[chooser],chooser);}
+  }
+  G.leader=G.turn=chooser;renderAll();
+  await note(`<div class="eyebrow">${NAMES[chooser]} ${chooser===0?'hai':'ha'} scelto</div><h2>Briscola ${SYM[G.trump]} ${SNAME[G.trump]}</h2>`+
+    (G.buyer!=null?`<p>${NAMES[G.buyer]} ${G.buyer===0?'paghi':'paga'} ${G.sold*50} punti a ${NAMES[d]} e ${G.buyer===0?'devi':'deve'} fare almeno ${pr(G.sold)}.</p>`:'')+
+    (G.sovereign?`<p>♛ Chiamata del Sovrano: 10 prese o −300.</p>`:''),G.buyer!=null||G.sovereign?2300:1500);
+}
+async function runTricks(){
+  while(!G.over){
+    const p=G.turn;renderAll();let card;
+    if(p===0){
+      const legal=legalMoves(G,0);
+      if(G.hands[0].length===1){setStatus('');await sleep(450);card=legal[0];}
+      else{setStatus(G.trick.length?'Tocca a te':'Tocca a te: apri la presa');SFX.turn();card=await humanPick(legal);}
+    }else{setStatus(NAMES[p]+' gioca…');await sleep(600);card=botMove(G,p);}
+    const full=playCard(G,p,card);renderAll();SFX.card();
+    if(full){
+      const w=curWinner(G).p;setStatus(w===0?'La presa è tua':'Prende '+NAMES[w]);
+      const wc=$('trick').querySelector('.t'+w+' .card');if(wc)wc.classList.add('win');
+      await sleep(950);
+      const el=$('trick'),v=[[0,130],[130,0],[0,-130],[-130,0]][w];
+      el.style.setProperty('--wx',v[0]+'px');el.style.setProperty('--wy',v[1]+'px');el.classList.add('collect');SFX.take();
+      await sleep(380);
+      const fid=forcedId(G);if(fid&&w!==0&&G.trick.some(t=>t.p===0&&t.card.id===fid)){P.forced++;if(fid==='h13'&&G.scores[w]===Math.max(...G.scores))P.boia++;saveP();}
+      resolveTrick(G);renderAll();
+    }
+  }
+}
+async function runDomino(){
+  for(let n=0;n<3;n++){
+    let who=-1;
+    for(let k=0;k<4&&who<0;k++){const p=(G.turn+k)%4,v=mulliganValue(G.hands[p]);
+      if(v<5)continue;
+      if(p!==0)who=p;
+      else if((await ask(`<div class="eyebrow">Mano sfortunata</div><h2>Mandare a monte?</h2><p>Hai troppe carte estreme (assi, re, donne e due valgono ${String(v).replace('.',',')} su un limite di 5). Puoi chiedere di ridare le carte.</p><div class="row"><button class="btn ghost" type="button" data-v="n">Gioco questa</button><button class="btn" type="button" data-v="y">A monte</button></div>`))==='y')who=0;}
+    if(who<0)break;
+    await note(`<div class="eyebrow">Domino</div><h2>${NAMES[who]} ${who===0?'mandi':'manda'} a monte</h2><p>Si ridanno le carte.</p>`,1500);
+    deal(G);renderAll();
+  }
+  while(!G.over){
+    const p=G.turn,legal=legalMoves(G,p);renderAll();
+    if(!legal.length){setStatus(p===0?'Non hai carte giocabili: passi':NAMES[p]+' passa',p===0);await sleep(p===0?1100:650);G.turn=(p+1)%4;continue;}
+    let card;
+    if(p===0){setStatus('Tocca a te: cala una carta');SFX.turn();card=await humanPick(legal);}
+    else{setStatus(NAMES[p]+' gioca…');await sleep(650);card=botMove(G,p);}
+    playCard(G,p,card);
+    SFX.card();if(p!==0)setStatus(NAMES[p]+' cala '+cardName(card));
+    renderAll();
+    if(p!==0)await sleep(350);
+  }
+  setStatus(G.domWinner===0?'Hai finito le carte!':NAMES[G.domWinner]+' ha finito le carte');
+  await sleep(1200);
+}
+function recap(){
+  const H=G.history;if(!H.length)return '';
+  const nm=h=>(h.n+1)+'. '+INFO[h.c].name,pt=v=>`<em class="${cls(v)}">${v?sgn(v):'0'}</em>`;
+  const best=H.reduce((a,b)=>b.pts[0]>a.pts[0]?b:a),worst=H.reduce((a,b)=>b.pts[0]<a.pts[0]?b:a);
+  const o=[0,1,2,3].sort((a,b)=>G.scores[b]-G.scores[a]),w=o[0],s=o[1],gap=h=>h.pts[w]-h.pts[s];
+  const key=H.reduce((a,b)=>gap(b)>gap(a)?b:a);
+  const mine=H.filter(h=>h.bet&&h.bet[0]),won=mine.filter(h=>h.pts[0]>0).length;
+  return `<div class="eyebrow">Riepilogo</div><div class="recap"><div><span>La tua mano migliore</span><b>${nm(best)} ${pt(best.pts[0])}</b></div><div><span>La tua mano peggiore</span><b>${nm(worst)} ${pt(worst.pts[0])}</b></div><div><span>Il colpo decisivo</span><b>${nm(key)}: ${NAMES[w]} ${pt(gap(key))} su ${NAMES[s]}</b></div>${mine.length?`<div><span>Le tue scommesse</span><b>${won} vinte su ${mine.length}</b></div>`:''}</div>`;
+}
+function ranking(delta){
+  const o=[0,1,2,3].sort((a,b)=>G.scores[b]-G.scores[a]);
+  return `<div class="rank">${o.map((i,k)=>`<div class="${k===0?'first':''}"><span class="k">${k+1}</span><span class="nm">${NAMES[i]}</span>${delta?`<span class="dt ${cls(delta[i])}">${delta[i]?sgn(delta[i]):'0'}</span>`:''}<span class="pt">${G.scores[i]}</span></div>`).join('')}</div>`;
+}
+async function run(){
+  try{
+    const tot=totalHands(G);
+    while(G.handIdx<tot){
+      G.done=false;G.picking=false;G.chosenBy=-1;
+      const cs=G.choice?choiceState(G):null;
+      if(cs){G.forceD=cs.chooser;G.forceC=cs.forced||'no_tricks';}
+      if(G.seq){G.forceC=G.seq[G.handIdx];G.forceD=G.forceC==='decl'?G.scores.indexOf(Math.min(...G.scores)):G.handIdx%4;}
+      deal(G);G.bets=null;setStatus('');dealAnim=true;renderAll();SFX.deal();setTimeout(()=>{dealAnim=false;},1300);
+      try{
+        if(cs&&!cs.forced)await chooseContract(cs);
+        await intro();
+        if(G.contract==='domino')await runDomino();
+        else{if(G.contract==='decl'){await weakRedeal();await trumpPhase();}await runTricks();}
+      }catch(e){
+        if(!(e instanceof Restart))throw e;
+        restart=false;pick=null;pendRej=null;trickShown=0;$('panel').hidden=true;$('trick').innerHTML='';setStatus('');
+        await note(`<div class="eyebrow">Decreto Reale</div><h2>Mano annullata</h2><p>Si ridanno le carte e la mano riparte da capo.</p>`,1700);
+        continue;
+      }
+      const pts=scoreHand(G),name=contractLabel();
+      G.history.push({c:G.contract,n:G.handIdx,pts,trump:G.trump,by:G.chosenBy,bet:G.bets,tw:G.tricksWon[0],tws:G.tricksWon.slice(),buy:G.buyer===0?G.sold:0,sov:!!(G.sovereign&&G.declarer===0&&G.buyer==null)});
+      pts.forEach((v,i)=>G.scores[i]+=v);G.handIdx++;G.done=true;
+      handStats(pts);save();setStatus('');renderAll();(pts[0]>0?SFX.good:pts[0]<0?SFX.bad:SFX.note)();
+      await askModal(`<div class="eyebrow">Fine mano ${G.handIdx} di ${tot}</div><h2>${name}</h2>${ranking(pts)}<button class="btn" type="button" data-v="go">${G.handIdx>=tot?'Classifica finale':'Prossima mano'}</button>`);
+    }
+    store.del(SAVE);
+    const win=[0,1,2,3].sort((a,b)=>G.scores[b]-G.scores[a])[0];
+    const iWon=!G.scores.some(v=>v>G.scores[0]),extra=endGame();
+    (iWon?SFX.win:SFX.bad)();
+    await askModal(`<div class="eyebrow">${G.tour?(G.tour.stage===2?'Finale del torneo':'Torneo · primo turno'):G.arcade?'Arcade livello '+G.arcade:'Partita finita'}</div><h2>${G.tour&&G.tour.stage===2&&iWon?'Campione del torneo!':G.tour&&iWon?'Sei in finale!':iWon?'Hai vinto!':'Vince '+NAMES[win]}</h2>${ranking()}${G.tour&&G.tour.stage===1?(iWon?'<p>Hai vinto il tuo tavolo. Ti aspetta la finale a King completo contro i vincitori degli altri tre tavoli.</p>':'<p>Eliminato al primo turno: in finale va '+NAMES[win]+'.</p>'):''}${recap()}${extra}<button class="btn" type="button" data-v="go">${G.tour&&G.tour.stage===1?(iWon?'Gioca la finale':'Torna alla home'):'Nuova partita'}</button>`);
+    if(G.tour&&G.tour.stage===1&&iWon)return start(Object.assign(newGame(1),{diff:'hard',tour:{stage:2,names:shuffle(FINALISTS.slice()).slice(0,3)}}));
+    home();
+  }catch(e){if(!(e instanceof Abort))throw e;}
+}
+function start(state){
+  tok++;pick=null;pendRej=null;restart=false;trickShown=0;G=state;G.done=true;
+  ['Livia','Enzo','Marta'].forEach((n,i)=>{NAMES[i+1]=G.tour&&G.tour.stage===2&&G.tour.names?G.tour.names[i]:n;});P0=Object.assign({},P);
+  G.diff=G.diff||diff;G.arcade=G.arcade||0;G.track=G.track||{everFirst:false,lastAfterDomino:false,bigHit:false};
+  $('panel').hidden=true;$('modal').hidden=true;$('modal').onclick=null;$('trick').innerHTML='';
+  run();
+}
+function decreto(){
+  if(!G||G.done||G.decretoUsed)return;
+  G.decretoUsed=true;save();restart=true;
+  if(pendRej){const r=pendRej;pendRej=null;r(new Restart());}
+}
+function homeOther(){
+  if(homeTab==='amici')return `<p><b>In arrivo con la versione online.</b> Qui potrai creare un tavolo privato con un codice da mandare agli amici, scegliere la modalità e far riempire i posti vuoti dai bot. Ci saranno anche i club.</p>`;
+  return `<button class="btn" type="button" data-v="tour">Torneo a 16 · Lampo e finale</button><p>Quattro tavoli da quattro giocatori. Chi vince il proprio tavolo in Partita Lampo va alla finale a King completo contro gli altri tre vincitori. Il campione guadagna 200 King Points e il sigillo Il Campione.</p><p><b>In arrivo con la versione online:</b> partite classificate contro avversari del tuo livello e la Sfida del giorno.</p>`;
+}
+async function tutorial(){
+  const mk=id=>cardHTML({s:id[0],r:+id.slice(1),id});
+  const row=ids=>`<div class="hrow trow2">${ids.map(id=>mk(id).replace('data-id=','data-v=')).join('')}</div>`;
+  const show=ids=>`<div class="hrow trow2">${ids.map(id=>mk(id).replace('data-id=','disabled data-x=')).join('')}</div>`;
+  const S=[
+    {t:`Benvenuto a King`,h:`<p>King si gioca in quattro, ognuno per sé, con 52 carte: 13 a testa. Una partita è fatta di più mani e ogni mano ha un obiettivo diverso.</p><p>Nelle prime mani devi <b>evitare</b> certe carte, nelle ultime devi <b>fare più prese</b> possibile. Vince chi ha più punti alla fine.</p>`},
+    {t:`La presa`,h:`<p>Si gioca una carta a testa, in senso antiorario. Chi apre sceglie il seme e gli altri devono rispondere con lo stesso seme.</p>${show(['c5','c12','c9','c2'])}<p>Prende chi ha giocato la carta più alta di quel seme: qui la Donna. L'asso è la carta più alta, il due la più bassa.</p>`},
+    {t:`Chi prende?`,h:`<p>Hai aperto tu con il 9 di picche. Tocca la carta che vince la presa.</p>${row(['s9','s13','s4','s11'])}`,quiz:'s13',ans:`Vince il Re di Picche`,why:`È la carta più alta del seme con cui si è aperto.`},
+    {t:`Se non hai il seme`,h:`<p>Se non hai carte del seme d'apertura puoi giocare qualsiasi carta, ma non vinci la presa. È il momento giusto per liberarti delle carte pericolose.</p><p>Fa eccezione la briscola nelle Dichiarazioni, che vedrai tra poco.</p>`},
+    {t:`E adesso chi prende?`,h:`<p>Si è aperto a cuori con il 7. Un giocatore non aveva cuori e ha scartato l'asso di picche. Tocca la carta che vince.</p>${row(['h7','s14','h10','h3'])}`,quiz:'h10',ans:`Vince il 10 di Cuori`,why:`L'asso di picche è di un altro seme, quindi non conta: vince la cuori più alta.`},
+    {t:`Le sette mani negative`,h:`<p>In queste mani ogni carta sbagliata nelle tue prese toglie punti.</p><div class="recap">${NEGS.map(c=>`<div><span>${INFO[c].name}</span><b>${INFO[c].val}</b></div>`).join('')}</div><p>Gioca carte basse per non prendere e scarta quelle pesanti quando non hai il seme.</p>`},
+    {t:`Il Domino`,h:`<p>Qui non ci sono prese. Si parte dal 7 di quadri e a turno si cala una carta accanto a una già sul tavolo, salendo o scendendo nello stesso seme, oppure un altro 7.</p>${show(['d6','d7','d8'])}<p>Chi resta senza carte per primo guadagna 25 punti per ogni carta rimasta agli altri. Se non puoi calare, passi.</p>`},
+    {t:`Le Dichiarazioni`,h:`<p>Ora le prese valgono 25 punti l'una. Il mazziere sceglie la <b>briscola</b>, un seme che batte tutti gli altri: con una briscola vinci la presa anche se non hai il seme d'apertura.</p><p>Con carte deboli può <b>vendere</b> la dichiarazione: chi la compra lo paga e sceglie la briscola. Con carte fortissime può tentare la <b>Chiamata del Sovrano</b>: 10 prese per 300 punti.</p>`},
+    {t:`La Più Prese`,h:`<p>L'ultima mano si gioca senza briscola: ogni presa vale 50 punti e l'ultima 100. Spesso decide la partita.</p><p>In quattro mani negative puoi anche fare la <b>Scommessa</b> di chiudere senza penalità. Una volta per partita puoi usare il <b>Decreto Reale</b> dal Menu per far ridare le carte.</p>`},
+    {t:`Pronto a giocare`,h:`<p>Prova con una Partita Lampo da 6 mani contro bot principianti.</p><p>Prima di ogni mano il gioco ti ricorda le regole. Se tocchi una carta che non puoi giocare, ti spiega il perché. Le regole complete sono sempre nel pulsante Regole.</p>`}];
+  let i=0;
+  for(;;){
+    const st=S[i],last=i===S.length-1,backBtn=`<button class="btn ghost" type="button" data-v="${i?'prev':'exit'}">${i?'Indietro':'Esci'}</button>`;
+    const v=await askModal(`<div class="eyebrow">Tutorial · ${i+1} di ${S.length}</div><h2>${st.t}</h2>${st.h}`+(st.quiz?backBtn:`<div class="row">${backBtn}<button class="btn" type="button" data-v="next">${last?'Partita di prova':'Avanti'}</button></div>`));
+    if(v==='exit')return home();
+    if(v==='prev'){i--;continue;}
+    if(st.quiz){
+      const ok=v===st.quiz;(ok?SFX.good:SFX.bad)();
+      await askModal(`<div class="eyebrow">${ok?'Esatto':'Non proprio'}</div><h2>${st.ans}</h2><p>${st.why}</p><button class="btn" type="button" data-v="go">Avanti</button>`);
+    }
+    if(last)return start(Object.assign(newGame(.5),{diff:'easy',seq:lampoSeq()}));
+    i++;
+  }
+}
+function home(){
+  tok++;pick=null;pendRej=null;restart=false;trickShown=0;$('panel').hidden=true;$('trick').innerHTML='';
+  const sv=store.get(SAVE),ok=sv&&Array.isArray(sv.scores)&&sv.handIdx>0&&sv.handIdx<totalHands(sv);
+  const back='<button class="btn ghost" type="button" data-v="b">Indietro</button>';
+  ['Livia','Enzo','Marta'].forEach((n,i)=>{NAMES[i+1]=n;});
+  G=newGame(1);G.done=true;setStatus('');renderAll();
+  const CROWN='<svg aria-hidden="true" width="62" height="42" viewBox="0 0 84 56" fill="#f2b84b" stroke="#14161f" stroke-width="5" stroke-linejoin="round"><path d="M8 46 L6 12 L26 30 L42 6 L58 30 L78 12 L76 46 Z"></path></svg>';
+  const IC={gioca:'<rect x="4" y="5" width="11" height="15" rx="2" transform="rotate(-8 9 12)"></rect><rect x="10" y="4" width="11" height="15" rx="2" transform="rotate(10 15 11)"></rect>',amici:'<circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 5a3.5 3.5 0 0 1 0 6.5M18 14.8c2 .7 3.2 2.4 3.5 5.2"></path>',gara:'<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1.5 4.5 3.5 5M17 6h3c0 3-1.5 4.5-3.5 5M12 14v4M8 20h8"></path>',profile:'<circle cx="12" cy="8" r="4"></circle><path d="M4 21c.8-4.2 4-6.5 8-6.5s7.2 2.3 8 6.5"></path>'};
+  const navB=(v,k,t)=>`<button type="button" class="${k===homeTab?'cur':''}" data-v="${v}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>${t}</button>`;
+  const mode=(v,t,d)=>`<button type="button" data-v="${v}"><b>${t}</b><small>${d}</small></button>`;
+  const pr=askModal(`<div class="hometop"><button type="button" class="chip pl" data-v="diff">Bot: ${DIFFN[diff]}</button><span class="chip"><span class="avc">${NAMES[0][0]}</span>${P.rating} KP</span></div>`+
+    `<div class="hero"><div class="herof"><div class="hero3d"><div class="hc back"></div><div class="hc q"><i>Q<small>${SYM.s}</small></i></div><div class="hc k"><i>K<small>${SYM.h}</small></i><div class="mid">${CROWN}<span>${SYM.h}</span></div></div></div></div></div>`+
+    `<h1 class="lockup"><span>King</span><em>Royale</em></h1>`+
+    (ok?`<button class="btn ghost" type="button" data-v="resume">Continua ${sv.arcade?'l\'Arcade':'la partita'}: mano ${sv.handIdx+1} di ${totalHands(sv)}</button>`:'')+
+    (homeTab!=='gioca'?homeOther():`<button type="button" class="cta" data-v="l"><span><b>Partita Lampo</b><small>6 mani, circa 10 minuti</small></span><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>`+
+      `<div class="modes">${mode('1','King','13 mani')}${mode('c','A scelta','24 mani')}${mode('2','Doppio King','26 mani')}${mode('4','Super King','52 mani')}${mode('arcade','Arcade','Livello '+P.arcade)}${mode('tut','Tutorial','Impara a giocare')}</div>`)+
+    `<div class="nav">${navB('tab:gioca','gioca','Gioca')}${navB('tab:amici','amici','Amici')}${navB('tab:gara','gara','Gare')}${navB('profile','profile','Profilo')}</div>`);
+  $('modal').classList.add('full');
+  pr.then(v=>{
+    if(v.startsWith('tab:')){homeTab=v.slice(4);home();}
+    else if(v==='tour')start(Object.assign(newGame(.5),{diff:'medium',seq:lampoSeq(),tour:{stage:1}}));
+    else if(v==='tut')tutorial();
+    else if(v==='diff'){diff=diff==='easy'?'medium':diff==='medium'?'hard':'easy';savePrefs();home();}
+    else if(v==='profile')askModal(profileSheet()+back).then(home);
+    else if(v==='arcade'){const L=P.arcade,d=L<20?'easy':L<50?'medium':'hard';
+      askModal(`<div class="eyebrow">Sfida Arcade</div><h2>Livello ${L} di 100</h2><p>Una partita da 13 mani contro bot di livello ${DIFFN[d].toLowerCase()}.</p><p><b>Obiettivo:</b> ${arcadeObjective(L).description}</p><button class="btn" type="button" data-v="go">Inizia la sfida</button>${back}`)
+        .then(x=>x==='go'?start(Object.assign(newGame(1),{diff:d,arcade:L})):home());}
+    else if(v==='resume')start(Object.assign(newGame(1),sv));
+    else if(v==='c')start(Object.assign(newGame(2),{diff,choice:true}));
+    else if(v==='l')start(Object.assign(newGame(.5),{diff,seq:lampoSeq()}));
+    else start(Object.assign(newGame(+v),{diff}));
+  });
+}
+
+/* menu, punti, regole */
+function scoreSheet(){
+  if(!G||!G.history.length)return '<h2>Punti</h2><p>Nessuna mano conclusa per ora.</p>';
+  const rows=G.history.map(h=>`<tr><td>${h.n+1}. ${INFO[h.c].name}${h.trump?' '+SYM[h.trump]:''}</td>${h.pts.map(v=>`<td class="${cls(v)}">${v?sgn(v):'0'}</td>`).join('')}</tr>`).join('');
+  return `<h2>Punti</h2><div style="overflow-x:auto"><table><tr><th>Mano</th>${NAMES.map(n=>`<th>${n}</th>`).join('')}</tr>${rows}<tr class="tot"><td>Totale</td>${G.scores.map(v=>`<td>${v}</td>`).join('')}</tr></table></div>`;
+}
+function rulesSheet(){
+  const seen={};
+  return '<h2>Regole</h2><p>Quattro giocatori, 13 carte a testa, si gira in senso antiorario. Si risponde sempre al seme; vince la carta più alta del seme d\'apertura (o la briscola nelle Dichiarazioni). Alla prima presa chi non può rispondere non può scartare carte penalizzanti, se ne ha altre. Le mani negative finiscono appena tutte le carte penalizzanti sono state prese. Vince chi ha più punti alla fine.</p><p>Nel Doppio King a scelta (24 mani) il mazziere guarda le carte e sceglie il contratto: ognuno sceglie 3 negative e 2 Dichiarazioni, e ogni negativa si gioca al massimo due volte. Il Domino arriva dopo 6 e dopo 12 negative, La Più Prese dopo 4 e dopo 8 Dichiarazioni.</p><p><b>Partita Lampo</b> (6 mani): tre negative estratte a sorte, poi Domino, una Dichiarazione e La Più Prese. La Dichiarazione spetta a chi in quel momento è ultimo in classifica.</p><p><b>La Scommessa</b>: prima di No Re e Fanti, No Donne, No Cuori e No Prese puoi scommettere di chiudere senza penalità. Guadagni 50 punti se ci riesci, ne perdi 50 se sbagli. La lettera S segna chi ha scommesso, la corona chi è primo in classifica.</p><p><b>King Points ed ELO</b>: i King Points misurano la carriera e decidono il titolo. Sono la somma di Punti Vittoria e Punti Abilità, e possono anche scendere fino a farti declassare. I Punti Vittoria dipendono dal piazzamento e dal livello del tavolo: il primo prende tutta la Base Vittoria (500 contro principianti, 1.500 contro intermedi, 4.000 contro esperti), chi arriva ultimo perde tutta la Base Sconfitta (200, 600 o 1.600). I Punti Abilità premiano la Difesa Perfetta nelle mani negative, le 10 o più prese e il Cappotto in Dichiarazione, e puniscono lo Schianto, lo Zimbello Reale e la Promessa Infranta. Il punteggio ELO misura solo la forza: sale di più se batti avversari più forti di te.</p>'+
+    ORDER.filter(c=>!seen[c]&&(seen[c]=1)).map(c=>`<div class="rule"><h3>${INFO[c].name}${c==='decl'?' (4 mani)':''}<span>${INFO[c].val}</span></h3><p>${INFO[c].desc}</p></div>`).join('');
+}
+function menuSheet(confirmNew){
+  if(confirmNew)return '<h2>Nuova partita?</h2><p>La partita in corso verrà persa.</p><button class="btn" type="button" data-act="new">Sì, ricomincia</button>';
+  return `<h2>Menu</h2><button class="btn" type="button" data-act="asknew">Nuova partita</button><button class="btn ghost" type="button" data-act="profile">Profilo</button><div class="eyebrow">Aspetto</div><div class="optg">${[['view','Vista del tavolo'],['hand','La tua mano'],['felt','Colore del tavolo'],['back','Dorso delle carte']].map(o=>`<button type="button" data-act="look:${o[0]}"><small>${o[1]}</small><b>${LOOKN[o[0]][look[o[0]]]}</b></button>`).join('')}</div><button class="btn ghost" type="button" data-act="speed">Velocità: ${fast?'veloce':'normale'}</button><button class="btn ghost" type="button" data-act="snd">Suoni: ${snd?'attivi':'spenti'}</button>${G&&!G.done?(G.decretoUsed?'<p>Decreto Reale già usato in questa partita.</p>':'<button class="btn ghost" type="button" data-act="decreto">Decreto Reale: annulla e ridai questa mano</button><p>Il Decreto Reale si può usare una sola volta per partita.</p>'):''}`;
+}
+function reopen(html){const m=$('modal');m.hidden=true;info(html);}
+function menuAct(a){
+  if(a==='asknew')reopen(menuSheet(true));
+  else if(a==='new'){store.del(SAVE);$('modal').hidden=true;$('modal').onclick=null;home();}
+  else if(a==='decreto'){$('modal').hidden=true;$('modal').onclick=null;decreto();}
+  else if(a.startsWith('look:')){const k=a.slice(5),L=LOOK[k];look[k]=L[(L.indexOf(look[k])+1)%L.length];applyLook();savePrefs();renderAll();reopen(menuSheet());}
+  else if(a==='profile')reopen(profileSheet());
+  else if(a==='speed'){fast=!fast;savePrefs();reopen(menuSheet());}
+  else if(a==='snd'){snd=!snd;savePrefs();SFX.note();reopen(menuSheet());}
+}
+$('bScore').onclick=()=>info(scoreSheet());
+$('bRules').onclick=()=>info(rulesSheet());
+$('bMenu').onclick=()=>info(menuSheet());
+
+document.addEventListener('pointermove',e=>{
+  const h=document.querySelector('.hero3d');if(!h||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))return;
+  const r=h.closest('.hero').getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+  h.style.setProperty('--rx',Math.max(-14,Math.min(26,9-y*26)).toFixed(0)+'deg');h.style.setProperty('--ry',Math.max(-40,Math.min(14,-16+x*44)).toFixed(0)+'deg');
+});
+let rzT=0;window.addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if(G&&G.hands&&!G.done)renderHand();},120);});
+/* avvio */
+(function boot(){
+  const pr=store.get(SAVE+'-prefs');if(pr){if(pr.emerald)look.felt='smeraldo';if(pr.look)for(const k in LOOK)if(LOOK[k].includes(pr.look[k]))look[k]=pr.look[k];fast=!!pr.fast;if(DIFFN[pr.diff])diff=pr.diff;if(pr.snd===false)snd=false;}
+  applyLook();home();
+})();
+
+/* app installabile: funziona senza rete dopo la prima apertura */
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});

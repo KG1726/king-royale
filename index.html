@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="King Royale: il gioco di carte King contro bot, con Arcade, tornei, King Points e sigilli.">
+<meta name="theme-color" content="#0a0b10">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="King Royale">
+<title>King Royale</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <div id="hTitle"><div class="m" id="hMeta">King Royale</div><div class="c" id="hContract">Benvenuto</div></div>
+    <button class="hb" id="bScore" type="button">Punti</button>
+    <button class="hb" id="bRules" type="button">Regole</button>
+    <button class="hb" id="bMenu" type="button">Menu</button>
+  </header>
+  <main id="table">
+    <div class="seat" id="seat2"></div>
+    <div class="seat" id="seat3"></div>
+    <div class="seat" id="seat1"></div>
+    <div id="plane" aria-hidden="true"></div>
+    <div id="trick"></div>
+    <div id="domino" hidden></div>
+    <div id="panel" hidden></div>
+  </main>
+  <footer>
+    <div id="status"></div>
+    <div id="hand"></div>
+    <div id="me"></div>
+  </footer>
+</div>
+<div id="modal" hidden></div>
+<div id="rotate" role="status">Ruota il telefono in verticale per giocare</div>
+
+<script src="js/engine.js"></script>
+<script src="js/app.js"></script>
+
+</body>
+</html>
