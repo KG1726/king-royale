@@ -17,15 +17,11 @@ Non serve nessun programma per costruirla: sono file pronti, basta metterli onli
 
 ## Metterla online
 
-Serve un indirizzo `https://`, altrimenti il telefono non permette di installarla.
-Il modo più rapido, da computer:
+L'app è pubblicata con GitHub Pages da questo repository, dal ramo `app`.
+In Settings, voce Pages: "Deploy from a branch", ramo `app`, cartella `/ (root)`.
+L'indirizzo è `https://kg1726.github.io/king-royale/`.
 
-1. Apri `app.netlify.com/drop` nel browser.
-2. Trascina dentro questa cartella intera.
-3. Ricevi un indirizzo che finisce con `netlify.app`: quella è la tua app.
-
-Per tenerla e aggiornarla nel tempo conviene creare un account gratuito su Netlify.
-Vanno bene anche Firebase Hosting, Cloudflare Pages, Vercel o GitHub Pages: sono solo file statici.
+Vanno bene anche Netlify, Firebase Hosting, Cloudflare Pages o Vercel: sono solo file statici.
 
 ## Installarla
 
@@ -58,3 +54,14 @@ I progressi sono salvati solo sul telefono su cui si gioca.
 
 I caratteri (Space Grotesk e Inter) vengono scaricati da Google Fonts.
 Senza rete, alla prima apertura l'app usa i caratteri del telefono: funziona lo stesso, cambia solo l'aspetto delle scritte.
+
+## Cartella `dev`
+
+Non serve all'app: sono gli strumenti di lavoro.
+
+| File | A cosa serve |
+|---|---|
+| `dev/sorgente.html` | Il gioco in un unico file, da cui vengono generati `index.html`, `css/` e `js/` |
+| `dev/build.py` | Divide `sorgente.html` nei file dell'app |
+| `dev/sim.js` | Simula migliaia di partite tra bot per controllare regole e punteggi |
+| `dev/smoke.js` | Gioca partite intere in un browser per controllare l'interfaccia |
