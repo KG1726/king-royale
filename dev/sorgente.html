@@ -759,8 +759,8 @@ const SEALS=[
   ['cold','Sangue Freddo','Riesci in una Chiamata del Sovrano.'],
   ['lampo','Lampo','Chiudi il Domino quando agli altri restano almeno 12 carte.'],
   ['champ','Il Campione','Vinci un torneo a 16.'],
-  ['pollo','Il Pollo','Prendi Re di Cuori e 8 di Quadri nella stessa partita.',1],
-  ['broken','Cuore Infranto','Prendi tutte e 13 le cuori in No Cuori.',1]];
+  ['pollo','Il Pollo','Prendi Re di Cuori e 8 di Quadri nella stessa partita. Il marchio resta acceso per 10 partite: se non ci ricaschi si spegne.',1],
+  ['broken','Cuore Infranto','Prendi tutte e 13 le cuori in No Cuori. Il marchio resta acceso per 10 partite: se non ci ricaschi si spegne.',1]];
 function arcadeObjective(level){
   const zero=(h,c)=>{const e=h.find(x=>x.c===c);return !e||e.pts[0]>=0;};
   if(level===1)return{description:'Vinci la partita piazzandoti al primo posto.',check:w=>w};
@@ -782,7 +782,7 @@ function handStats(pts){
   if(c==='decl'&&G.declarer===0&&G.buyer!=null&&G.tricksWon[G.buyer]<G.sold)P.banker++;
   if(c==='decl'&&G.sovereign&&G.declarer===0&&G.buyer==null&&G.tricksWon[0]>=10)P.cold++;
   if(c==='domino'&&G.domWinner===0&&G.hands.reduce((a,h)=>a+h.length,0)>=12)P.lampo++;
-  if(c==='no_hearts'&&pts[0]===-325)P.broken++;
+  if(c==='no_hearts'&&pts[0]===-325){P.broken++;(P.shame=P.shame||{}).broken=11;}
   if(pts[0]<=-250)G.track.bigHit=true;
   if(G.handIdx<totalHands(G)){const sc=G.scores;
     if(sc.every((v,i)=>i===0||v<sc[0]))G.track.everFirst=true;
@@ -848,11 +848,13 @@ function endGame(){
   const sc=G.scores,place=1+sc.filter(v=>v>sc[0]).length,win=place===1;
   const K=kingPoints(place),E=eloDelta();let d=K.total,arc='';
   P.games++;P.points+=sc[0];
+  /* le vergogne si scontano: restano accese per 10 partite */
+  P.shame=P.shame||{};['pollo','broken'].forEach(k=>{if(P.shame[k]>0)P.shame[k]--;});
   if(win){P.wins++;if(G.mult===4)P.superWins++;if(!G.track.everFirst)P.ghost++;if(G.track.lastAfterDomino)P.comeback++;}
   if(G.track.bigHit&&place<=2)P.martyr++;
   const negH=G.history.filter(h=>h.c.startsWith('no_')),took=c=>G.history.some(h=>h.c===c&&h.pts[0]<0);
   if(negH.length>=7&&negH.every(h=>h.pts[0]>=0))P.clean++;
-  if(took('no_king_hearts')&&took('no_8_diamonds'))P.pollo++;
+  if(took('no_king_hearts')&&took('no_8_diamonds')){P.pollo++;P.shame.pollo=10;}
   if(G.arcade){const o=arcadeObjective(G.arcade);
     if(o.check(win,sc[0],G.history)){d+=250;K.items.push(['Obiettivo Arcade',250]);if(P.arcade===G.arcade&&P.arcade<100)P.arcade++;
       arc=`<p><b class="pos">Obiettivo raggiunto.</b> ${G.arcade<100?'Sali al livello '+P.arcade+'.':'Hai completato l\'Arcade.'}</p>`;}
@@ -890,9 +892,10 @@ const RINGC={Bronzo:'bronze',Argento:'silver',Oro:'gold',Diamante:'diamond',Legg
 function sealTip(el){document.querySelectorAll('.medal.sel').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');const t=document.getElementById('sealInfo');if(t)t.innerHTML='<b>'+el.dataset.n+'</b> '+el.dataset.d;}
 function medal(x){
   const n=P[x[0]]||0,ti=TIERS.find(t=>n>=t[0]),nx=TIERS.slice().reverse().find(t=>n<t[0]),ic=SEALICO[x[0]]||[''],sh=!!x[3];
-  const ring=ti?(sh?'shame':RINGC[ti[1]]):'off';
-  const lab=ti?(sh?(n===1?'1 volta':n+' volte'):ti[1]):(sh?'Mai successo':'Da sbloccare');
-  return `<button type="button" class="medal ${ring}" onclick="sealTip(this)" data-n="${x[1].replace(/"/g,'&quot;')}" data-d="${x[2].replace(/"/g,'&quot;')}"><span class="ring"><span class="face"><svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${ic[1]?`<path d="${ic[1]}" fill="${ic[2]}" stroke="none"/>`:''}<path d="${ic[0]}"${ic[3]?` stroke-dasharray="${ic[3]}"`:''}/></svg></span></span><b>${x[1]}</b><em>${lab}</em><small>${n}${nx?' / '+nx[0]:''}</small></button>`;}
+  const left=sh?((P.shame||{})[x[0]]||0):0;
+  const ring=sh?(left?'shame':'off'):ti?RINGC[ti[1]]:'off';
+  const lab=sh?(left?(left===1?'Ancora 1 partita':'Ancora '+left+' partite'):n?'Scontato':'Mai successo'):ti?ti[1]:'Da sbloccare';
+  return `<button type="button" class="medal ${ring}" onclick="sealTip(this)" data-n="${x[1].replace(/"/g,'&quot;')}" data-d="${x[2].replace(/"/g,'&quot;')}"><span class="ring"><span class="face"><svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${ic[1]?`<path d="${ic[1]}" fill="${ic[2]}" stroke="none"/>`:''}<path d="${ic[0]}"${ic[3]?` stroke-dasharray="${ic[3]}"`:''}/></svg></span></span><b>${x[1]}</b><em>${lab}</em><small>${sh?(n===1?'1 volta in tutto':n+' volte in tutto'):n+(nx?' / '+nx[0]:'')}</small></button>`;}
 function profileSheet(){
   const t=titleOf(P.rating),pct=t.next?Math.round(100*(P.rating-t.min)/(t.next[0]-t.min)):100,nf=n=>Number(n).toLocaleString('it-IT');
   const got=SEALS.filter(x=>(P[x[0]]||0)>0&&!x[3]).length,tot=SEALS.filter(x=>!x[3]).length;
