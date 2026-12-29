@@ -702,6 +702,7 @@ const sleep=ms=>{const t=tok;return new Promise((res,rej)=>setTimeout(()=>t!==to
 const save=()=>store.set(SAVE,{scores:G.scores,handIdx:G.handIdx,history:G.history,mult:G.mult,decretoUsed:G.decretoUsed,choice:G.choice,seq:G.seq,tour:G.tour,diff:G.diff,arcade:G.arcade,track:G.track});
 const PKEY='king-royale-profile-v1';
 const P=Object.assign({games:0,wins:0,hands:0,points:0,rating:0,arcade:1,perfect:0,slam:0,forced:0,ghost:0,martyr:0,architect:0,comeback:0,superWins:0,clean:0,cappotto:0,boia:0,banker:0,cold:0,lampo:0,pollo:0,broken:0,elo:1000},store.get(PKEY)||{});
+if(P.architect){P.banker=(P.banker||0)+P.architect;P.architect=0;}
 const saveP=()=>store.set(PKEY,P);
 if(!P.kp2){P.rating=(P.rating||0)*10;P.kp2=1;}
 let diff='medium';
@@ -751,18 +752,10 @@ function titleOf(r){
 const TIERS=[[100,'Leggenda'],[40,'Diamante'],[15,'Oro'],[5,'Argento'],[1,'Bronzo']];
 const SEALS=[
   ['perfect','Lo Spettro','Chiudi una mano negativa senza prendere penalità.'],
-  ['slam','Il Tiranno','Fai 10 o più prese in una Dichiarazione.'],
+  ['slam','Il Tiranno','Fai 10 o più prese in una mano di Dichiarazione.'],
   ['forced','Il Cecchino','Scarica il Re di Cuori o l\'8 di Quadri su un avversario.'],
-  ['wins','L\'Imbattuto','Vinci una partita.'],
-  ['ghost','Il Fantasma','Vinci senza essere mai stato primo prima dell\'ultima mano.'],
-  ['martyr','Il Martire','Perdi 250 o più punti in una mano e chiudi tra i primi due.'],
-  ['architect','L\'Architetto','Compra una dichiarazione e mantieni le prese promesse.'],
   ['comeback','Il Ribaltone','Sei ultimo dopo il Domino e vinci la partita.'],
-  ['superWins','Corona Insanguinata','Vinci un Super King da 52 mani.'],
-  ['clean','Mani Pulite','Chiudi tutte le mani negative di una partita senza penalità.'],
-  ['cappotto','Cappotto','Fai tutte e 13 le prese in una Dichiarazione.'],
-  ['boia','Il Boia','Rifila il Re di Cuori a chi è primo in classifica.'],
-  ['banker','Il Banchiere','Vendi una dichiarazione e il compratore non la mantiene.'],
+  ['banker','Il Banchiere','Compra una dichiarazione e mantieni le prese promesse, oppure vendila a chi poi non le mantiene.'],
   ['cold','Sangue Freddo','Riesci in una Chiamata del Sovrano.'],
   ['lampo','Lampo','Chiudi il Domino quando agli altri restano almeno 12 carte.'],
   ['champ','Il Campione','Vinci un torneo a 16.'],
@@ -784,7 +777,7 @@ function handStats(pts){
   const c=G.contract;P.hands++;
   if(c.startsWith('no_')&&pts[0]>=0)P.perfect++;
   if(c==='decl'&&G.tricksWon[0]>=10)P.slam++;
-  if(c==='decl'&&G.buyer===0&&G.tricksWon[0]>=G.sold)P.architect++;
+  if(c==='decl'&&G.buyer===0&&G.tricksWon[0]>=G.sold)P.banker++;
   if(c==='decl'&&G.tricksWon[0]===13)P.cappotto++;
   if(c==='decl'&&G.declarer===0&&G.buyer!=null&&G.tricksWon[G.buyer]<G.sold)P.banker++;
   if(c==='decl'&&G.sovereign&&G.declarer===0&&G.buyer==null&&G.tricksWon[0]>=10)P.cold++;
