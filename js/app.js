@@ -183,13 +183,46 @@ function endGame(){
   saveP();
   return arc+`<div class="eyebrow">King Points</div><div class="recap">${K.items.map(x=>`<div><span>${x[0]}</span><b class="${cls(x[1])}">${sgn(x[1])}</b></div>`).join('')}<div><span>Totale${K.mult!==1?' (×'+String(K.mult).replace('.',',')+')':''}</span><b class="${cls(d)}">${sgn(d)} KP</b></div><div><span>ELO</span><b>${P.elo} <em class="${cls(E)}">${sgn(E)}</em></b></div></div><p>Hai ${P.rating} King Points.${after!==before?(d<0?` Sei stato declassato: ora sei <b>${after}</b>.`:` Nuovo titolo: <b>${after}</b>.`):''}</p>`;
 }
+const HEARTP='M24 40 L9 24 A8.5 8.5 0 0 1 24 15 A8.5 8.5 0 0 1 39 24 Z';
+const SEALICO={
+  perfect:['M17 7 h14 a4 4 0 0 1 4 4 v26 a4 4 0 0 1 -4 4 h-14 a4 4 0 0 1 -4 -4 v-26 a4 4 0 0 1 4 -4 Z','','','4 5'],
+  slam:['M11 42 L29 18 M27 12 a6.5 6.5 0 1 0 13 0 a6.5 6.5 0 1 0 -13 0 M33.5 2 v4 M31.5 4 h4 M20 24 l6 5 M8 39 l6 5'],
+  forced:['M9 24 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 M24 4 v8 M24 36 v8 M4 24 h8 M36 24 h8','M24 31 L17.5 24.5 A3.8 3.8 0 0 1 24 20.5 A3.8 3.8 0 0 1 30.5 24.5 Z','#d62839'],
+  wins:['M24 44 C12 38 9 28 9 12 L24 7 L39 12 C39 28 36 38 24 44 Z M17 27 L16 17 L21 21 L24 15 L27 21 L32 17 L31 27 Z'],
+  ghost:['M6 18 Q24 9 42 18 Q42 33 31 33 Q26 33 24 26 Q22 33 17 33 Q6 33 6 18 Z M13 22 q4 -3 7 1 M28 23 q3 -4 7 -1'],
+  martyr:[HEARTP+' M24 3 V45 M17 9 H31'],
+  architect:['M21 9 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0 M23 12 L12 41 M25 12 L36 41 M15 33 Q24 39 33 33'],
+  comeback:['M12 6 H36 M12 42 H36 M15 6 C15 19 33 29 33 42 M33 6 C33 19 15 29 15 42','M19 39 Q24 31 29 39 Z','#f2b84b'],
+  superWins:['M8 32 L6 12 L17 22 L24 8 L31 22 L42 12 L40 32 Z','M24 35 Q19 42 24 45 Q29 42 24 35 Z','#d62839'],
+  clean:['M15 43 H31 M16 43 V26 L11 20 a3 3 0 0 1 5 -3 l2 3 V10 a2.5 2.5 0 0 1 5 0 V20 V7 a2.5 2.5 0 0 1 5 0 V20 V10 a2.5 2.5 0 0 1 5 0 V30 Q33 39 30 43'],
+  cappotto:['M18 7 Q24 11 30 7 L42 40 L36 35 L30 42 L24 35 L18 42 L12 35 L6 40 Z'],
+  boia:['M24 5 V44 M20 44 H28 M24 12 Q13 8 7 12 Q12 21 7 31 Q13 35 24 30 M24 12 Q35 8 41 12 Q36 21 41 31 Q35 35 24 30'],
+  banker:['M9 24 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 M24 15 L31 24 L24 33 L17 24 Z'],
+  cold:[HEARTP+' M24 20 V34 M18 23.5 L30 30.5 M30 23.5 L18 30.5'],
+  lampo:['M27 5 L12 27 H22 L19 43 L36 20 H26 Z'],
+  champ:['M15 8 H33 V17 A9 9 0 0 1 15 17 Z M15 11 H9 Q9 19 16 20 M33 11 H39 Q39 19 32 20 M24 26 V34 M16 40 H32'],
+  pollo:['M36 8 C18 10 10 24 12 40 C26 36 38 26 36 8 Z M12 40 L29 19'],
+  broken:[HEARTP+' M24 15 L20 23 L27 27 L22 36']};
+const RINGC={Bronzo:'bronze',Argento:'silver',Oro:'gold',Diamante:'diamond',Leggenda:'legend'};
+function sealTip(el){document.querySelectorAll('.medal.sel').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');const t=document.getElementById('sealInfo');if(t)t.innerHTML='<b>'+el.dataset.n+'</b> '+el.dataset.d;}
+function medal(x){
+  const n=P[x[0]]||0,ti=TIERS.find(t=>n>=t[0]),nx=TIERS.slice().reverse().find(t=>n<t[0]),ic=SEALICO[x[0]]||[''],sh=!!x[3];
+  const ring=ti?(sh?'shame':RINGC[ti[1]]):'off';
+  const lab=ti?(sh?(n===1?'1 volta':n+' volte'):ti[1]):(sh?'Mai successo':'Da sbloccare');
+  return `<button type="button" class="medal ${ring}" onclick="sealTip(this)" data-n="${x[1].replace(/"/g,'&quot;')}" data-d="${x[2].replace(/"/g,'&quot;')}"><span class="ring"><span class="face"><svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${ic[1]?`<path d="${ic[1]}" fill="${ic[2]}" stroke="none"/>`:''}<path d="${ic[0]}"${ic[3]?` stroke-dasharray="${ic[3]}"`:''}/></svg></span></span><b>${x[1]}</b><em>${lab}</em><small>${n}${nx?' / '+nx[0]:''}</small></button>`;}
 function profileSheet(){
-  const t=titleOf(P.rating),pct=t.next?Math.round(100*(P.rating-t.min)/(t.next[0]-t.min)):100;
-  return `<div class="eyebrow">Profilo</div><div class="trow"><div class="card ${t.suit&&red(t.suit)?'red':''}"><span class="r">${t.mark}</span>${t.suit?`<span class="u">${SYM[t.suit]}</span>`:''}</div><h2>${t.name}</h2></div><div class="ladder">${TITLES.slice().reverse().map(x=>`<span class="${x[1]===t.rank?'cur':P.rating>=x[0]?'done':''}">${x[2]}</span>`).join('')}</div>${t.suit?`<div class="ladder">${DIV.map((x,k)=>`<span class="${k===t.div?'cur':k<t.div?'done':''}">${SYM[x]} ${SNAME[x]}</span>`).join('')}</div>`:''}<div class="bar"><i style="width:${pct}%"></i></div><p>${P.rating} King Points${t.next?`. Mancano ${t.next[0]-P.rating} punti al titolo ${t.next[1]}.`:'.'}</p>`+
-    `<div class="stats">${[['King Points',P.rating],['ELO',P.elo||1000],['Partite',P.games],['Vittorie',P.wins],['Mani giocate',P.hands],['Livello Arcade',P.arcade+'/100']].map(x=>`<div><b>${x[1]}</b><span>${x[0]}</span></div>`).join('')}</div>`+
-    [0,1].map(sh=>`<div class="eyebrow">${sh?'Sigilli della vergogna':'Sigilli'}</div><div>${SEALS.filter(x=>!!x[3]==!!sh).map(x=>{const n=P[x[0]]||0,ti=TIERS.find(t=>n>=t[0]),nx=TIERS.slice().reverse().find(t=>n<t[0]);
-      return `<div class="seal ${ti?'':'off'}"><div><b>${x[1]}</b><span>${x[2]}</span></div><div class="tier">${ti?ti[1]:(sh?'Mai successo':'Da sbloccare')}<small>${n}${nx?' / '+nx[0]:''}</small></div></div>`;}).join('')}</div>`).join('')+
-    `<p>I progressi sono salvati solo su questo dispositivo.</p>`;
+  const t=titleOf(P.rating),pct=t.next?Math.round(100*(P.rating-t.min)/(t.next[0]-t.min)):100,nf=n=>Number(n).toLocaleString('it-IT');
+  const got=SEALS.filter(x=>(P[x[0]]||0)>0&&!x[3]).length,tot=SEALS.filter(x=>!x[3]).length;
+  return `<div class="prof"><div class="phead"><span class="pav">${NAMES[0][0]}</span><div><h2>Il tuo profilo</h2><span>${nf(P.games)} partite · ${nf(P.wins)} vittorie</span></div></div>`+
+    `<div class="plevel"><div class="pcard3"><i aria-hidden="true"></i><div class="pc ${t.suit&&red(t.suit)?'red':''}"><span class="r">${t.mark}${t.suit?`<small>${SYM[t.suit]}</small>`:''}</span><span class="big" aria-hidden="true">${t.suit?SYM[t.suit]:'♛'}</span></div></div>`+
+    `<div class="pl"><span class="eyebrow">Titolo</span><b>${t.name}</b><div class="bar"><i style="width:${pct}%"></i></div><span>${nf(P.rating)} King Points${t.next?` · ne mancano ${nf(t.next[0]-P.rating)} per ${t.next[1]}`:''}</span></div></div>`+
+    `<div class="ladder">${TITLES.slice().reverse().map(x=>`<span class="${x[1]===t.rank?'cur':P.rating>=x[0]?'done':''}">${x[2]}</span>`).join('')}</div>${t.suit?`<div class="ladder div">${DIV.map((x,k)=>`<span class="${k===t.div?'cur':k<t.div?'done':''}">${SYM[x]} ${SNAME[x]}</span>`).join('')}</div>`:''}`+
+    `<div class="stats three">${[['King Points',nf(P.rating)],['ELO',nf(P.elo||1000)],['Arcade',P.arcade+'/100']].map(x=>`<div><b>${x[1]}</b><span>${x[0]}</span></div>`).join('')}</div>`+
+    `<div class="pmini"><span><b>${nf(P.games)}</b> partite</span><span><b>${nf(P.wins)}</b> vittorie</span><span><b>${nf(P.hands)}</b> mani</span></div>`+
+    `<div class="psec"><h3>Sigilli</h3><span>${got} di ${tot} ottenuti</span></div><div class="medals">${SEALS.filter(x=>!x[3]).map(medal).join('')}</div>`+
+    `<div class="psec"><h3>Sigilli della vergogna</h3></div><div class="medals">${SEALS.filter(x=>x[3]).map(medal).join('')}</div>`+
+    `<p id="sealInfo" class="sealinfo" aria-live="polite">Tocca un sigillo per sapere come si ottiene.</p>`+
+    `<p class="pnote">I progressi sono salvati solo su questo dispositivo.</p></div>`;
 }
 const sgn=n=>(n>0?'+':n<0?'−':'')+Math.abs(n);
 const cls=n=>n>0?'pos':n<0?'neg':'';

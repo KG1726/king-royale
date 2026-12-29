@@ -342,3 +342,53 @@ body[data-view="alto"] #domino{top:60%}
   #modal.full .lockup span{font-size:120px}#modal.full .lockup em{font-size:34px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* profilo, stile moderno */
+.sheet:has(>.prof){width:min(100%,520px);background:radial-gradient(circle at 16% 8%,rgba(214,40,57,.34),transparent 46%),#0a0b10;border-color:rgba(255,255,255,.08)}
+.prof{display:flex;flex-direction:column;gap:14px}
+.phead{display:flex;align-items:center;gap:14px}
+.pav{width:54px;height:54px;border-radius:50%;background:#d62839;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:700;font-size:24px;flex-shrink:0}
+.phead h2{margin:0;font-size:26px;line-height:1.1}.phead span{font-size:13px;color:var(--muted)}
+.plevel{display:flex;align-items:center;gap:18px;padding:16px;border-radius:22px;background:#14161f;border:1px solid rgba(255,255,255,.08);perspective:600px}
+.pcard3{flex-shrink:0;position:relative;width:74px;height:104px;transform-style:preserve-3d;transform:rotateY(22deg) rotateX(8deg)}
+.pcard3>i{position:absolute;inset:0;border-radius:11px;background:#1b1d27;border:1px solid rgba(242,184,75,.6);transform:translate3d(10px,6px,-22px) rotateZ(8deg)}
+.pc{position:absolute;inset:0;border-radius:11px;background:linear-gradient(160deg,#fffdf8,#ece7dc);color:#14161f;box-shadow:0 16px 26px rgba(0,0,0,.6)}
+.pc.red{color:#d62839}
+.pc .r{position:absolute;left:8px;top:6px;display:flex;flex-direction:column;align-items:center;line-height:1;font-family:var(--display);font-weight:700;font-size:23px}
+.pc .r small{font-size:17px}
+.pc .big{position:absolute;right:8px;bottom:5px;font-size:38px;line-height:1}
+.pl{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.pl>b{font-family:var(--display);font-weight:700;font-size:20px;line-height:1.15}
+.pl>span:last-child{font-size:13px;color:var(--muted);line-height:1.35}
+.prof .bar{height:10px;border-radius:5px}
+.prof .bar i{min-width:14px;border-radius:5px;background:linear-gradient(90deg,#d62839,#f2b84b)}
+.prof .ladder{gap:5px}
+.prof .ladder span{font-size:14px;font-weight:700;padding:8px 0;border-radius:10px;background:#14161f;border:1px solid rgba(255,255,255,.08)}
+.prof .ladder span.done{background:rgba(242,184,75,.14);color:var(--gold);border-color:transparent}
+.prof .ladder span.cur{background:var(--gold);color:#14161f;border-color:transparent}
+.prof .ladder.div span{font-size:12px;font-family:inherit}
+.stats.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.stats.three div{padding:12px;border-radius:18px;background:#14161f}
+.stats.three b{font-size:clamp(16px,5vw,22px);font-weight:700;white-space:nowrap}
+.pmini{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted);padding:0 4px}
+.pmini b{color:#f4f5f7;font-family:var(--display);font-size:15px}
+.psec{display:flex;align-items:baseline;justify-content:space-between;margin-top:4px}
+.psec h3{margin:0;font-family:var(--display);font-weight:700;font-size:20px}.psec span{font-size:13px;color:var(--muted)}
+.medals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 8px}
+.medal{appearance:none;background:none;border:0;padding:0;color:inherit;font:inherit;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;cursor:pointer;min-height:44px}
+.medal .ring{width:70px;height:70px;border-radius:50%;padding:4px;box-sizing:border-box;box-shadow:0 10px 18px rgba(0,0,0,.55);background:#2a2e3d;margin-bottom:3px;transition:transform .15s}
+.medal .face{width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 35% 28%,#2b2f3c,#0f1117 75%);box-shadow:inset 0 3px 6px rgba(255,255,255,.2),inset 0 -7px 11px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;color:#6f7587}
+.medal svg{width:38px;height:38px}
+.medal b{font-size:13px;line-height:1.15}.medal em{font-style:normal;font-size:12px;font-weight:600;color:var(--muted)}.medal small{font-size:11px;color:var(--muted)}
+.medal.off b{color:#b9bdc9}.medal.off svg{opacity:.75}
+.medal.sel .ring{transform:scale(1.08);outline:2px solid #fff;outline-offset:2px}
+.medal:focus-visible .ring{outline:2px solid #fff;outline-offset:2px}
+.medal.bronze .ring{background:conic-gradient(from 210deg,#e5a771,#8a4f24,#f2c39a,#9a5a2a,#e5a771)}.medal.bronze .face{color:#f2c39a}.medal.bronze em{color:#e0a878}
+.medal.silver .ring{background:conic-gradient(from 210deg,#f1f3f7,#8d94a3,#fff,#a3a9b6,#f1f3f7)}.medal.silver .face{color:#eef0f5}.medal.silver em{color:#d5d9e2}
+.medal.gold .ring{background:conic-gradient(from 210deg,#f6d27a,#b8860b,#fbe7a8,#c8901c,#f6d27a)}.medal.gold .face{color:#f6d27a}.medal.gold em{color:#f2b84b}
+.medal.diamond .ring{background:conic-gradient(from 210deg,#b8f1ff,#3aa6c4,#e6fbff,#58bfd9,#b8f1ff)}.medal.diamond .face{color:#c9f4ff}.medal.diamond em{color:#8fe3f7}
+.medal.legend .ring{background:conic-gradient(from 210deg,#f6d27a,#d62839,#fbe7a8,#7b5cff,#f6d27a)}.medal.legend .face{color:#fff3cf}.medal.legend em{color:#f6d27a}
+.medal.shame .ring{background:conic-gradient(from 210deg,#ff8f95,#8f1420,#ffb3b7,#b01c2a,#ff8f95)}.medal.shame .face{color:#ffb3b7}.medal.shame em{color:#ff8f95}
+.sheet p.sealinfo{position:sticky;bottom:-20px;margin:0 -8px;padding:12px 14px;border-radius:14px;background:#1b1e2a;border:1px solid rgba(255,255,255,.12);font-size:13px}
+.sheet p.pnote{font-size:12px;color:var(--muted)}
+@media (min-width:700px) and (min-height:600px){.sheet:has(>.prof){width:min(100%,720px)}.medals{grid-template-columns:repeat(6,minmax(0,1fr))}}
