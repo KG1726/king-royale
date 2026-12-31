@@ -414,3 +414,10 @@ body[data-view="alto"] #domino{top:60%}
 .auto{appearance:none;margin-left:auto;min-height:44px;padding:0 15px;border-radius:14px;border:1px solid var(--gold);background:transparent;color:var(--gold);font:700 14px Inter,system-ui,sans-serif;cursor:pointer}
 .auto.on{background:var(--gold);color:#14161f}
 #me .auto+b{margin-left:14px}
+.onl{display:flex;flex-direction:column;gap:12px}
+.onl label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--muted)}
+.onl input{font:600 17px Inter,system-ui,sans-serif;min-height:50px;padding:0 14px;border-radius:14px;border:1px solid rgba(255,255,255,.22);background:#14161f;color:#f4f5f7;width:100%;box-sizing:border-box}
+.onl input:focus{outline:2px solid var(--gold);outline-offset:1px}
+.onjoin{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}.onjoin input{text-transform:uppercase;letter-spacing:.18em}.onjoin .btn{min-height:50px;margin:0;width:auto;padding:0 24px}
+.onmsg{margin:0;padding:12px 14px;border-radius:12px;background:rgba(214,40,57,.2);border:1px solid rgba(255,143,149,.5);color:#ffd9db}
+.oncode{font-family:var(--display);font-weight:700;font-size:46px;letter-spacing:.16em;text-align:center;color:var(--gold);padding:8px 0 8px .16em;user-select:all}

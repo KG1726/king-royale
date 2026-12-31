@@ -295,6 +295,7 @@ function autoBtn(inHand){
 $('me').addEventListener('click',e=>{
   if(!e.target.closest('[data-auto]')||!G||G.done)return;
   G.auto=!G.auto;
+  if(G.online){Online.auto(G.auto);renderAll();return;}
   if(G.auto&&pick){const r=pick.res,c=botMove(G,0);pick=null;pendRej=null;setStatus('Il bot gioca per te…');renderAll();r(c);}else renderAll();
 });
 function renderHand(){
@@ -549,7 +550,7 @@ function decreto(){
   if(pendRej){const r=pendRej;pendRej=null;r(new Restart());}
 }
 function homeOther(){
-  if(homeTab==='amici')return `<p><b>In arrivo con la versione online.</b> Qui potrai creare un tavolo privato con un codice da mandare agli amici, scegliere la modalità e far riempire i posti vuoti dai bot. Ci saranno anche i club.</p>`;
+  if(homeTab==='amici')return window.Online?Online.tab():`<p><b>Gioca con gli amici.</b> Le partite online si giocano dall'app: <a href="https://kg1726.github.io/king-royale/" target="_blank" rel="noopener">kg1726.github.io/king-royale</a>.</p>`;
   return `<button class="btn" type="button" data-v="tour">Torneo a 16 · Lampo e finale</button><p>Quattro tavoli da quattro giocatori. Chi vince il proprio tavolo in Partita Lampo va alla finale a King completo contro gli altri tre vincitori. Il campione guadagna 1.000 King Points e il sigillo Il Campione.</p><p><b>In arrivo con la versione online:</b> partite classificate contro avversari del tuo livello e la Sfida del giorno.</p>`;
 }
 async function tutorial(){
@@ -598,9 +599,10 @@ function home(){
     (homeTab!=='gioca'?homeOther():`<button type="button" class="cta" data-v="l"><span><b>Partita Lampo</b><small>7 mani, la più veloce</small></span><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>`+
       `<div class="modes">${mode('1','King','13 mani')}${mode('dk','Doppio King','26 mani')}${mode('4','Super King','52 mani')}${mode('arcade','Arcade','Livello '+P.arcade)}${mode('tour','Torneo','16 giocatori')}${mode('tut','Tutorial','Impara')}</div>`)+
     `<div class="nav">${navB('tab:gioca','gioca','Gioca')}${navB('tab:amici','amici','Amici')}${navB('tab:gara','gara','Gare')}${navB('profile','profile','Profilo')}</div>`);
-  $('modal').classList.add('full');
+  $('modal').classList.add('full');if(homeTab==='amici'&&window.Online)Online.offerBack();
   pr.then(v=>{
     if(v.startsWith('tab:')){homeTab=v.slice(4);home();}
+    else if(v.startsWith('on:'))Online.go(v.slice(3));
     else if(v==='tour')start(Object.assign(newGame(.5),{diff:'medium',seq:lampoSeq(),tour:{stage:1}}));
     else if(v==='tut')tutorial();
     else if(v==='diff'){diff=diff==='easy'?'medium':diff==='medium'?'hard':'easy';savePrefs();home();}
@@ -642,12 +644,14 @@ function rulesSheet(){
     ABIL.map(g=>`<p><b>${g[0]}</b></p><div class="recap">${g[1].map(x=>`<div><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div>`).join('');
 }
 function menuSheet(confirmNew){
+  if(G&&G.online&&confirmNew)return '<h2>Lasciare la partita?</h2><p>Il bot gioca al tuo posto. Puoi rientrare dalla scheda Amici.</p><button class="btn" type="button" data-act="new">Sì, lascia il tavolo</button>';
   if(confirmNew)return '<h2>Nuova partita?</h2><p>La partita in corso verrà persa.</p><button class="btn" type="button" data-act="new">Sì, ricomincia</button>';
-  return `<h2>Menu</h2><button class="btn" type="button" data-act="asknew">Nuova partita</button><button class="btn ghost" type="button" data-act="profile">Profilo</button><div class="eyebrow">Aspetto</div><div class="optg">${[['view','Vista del tavolo'],['hand','La tua mano'],['felt','Colore del tavolo'],['back','Dorso delle carte']].map(o=>`<button type="button" data-act="look:${o[0]}"><small>${o[1]}</small><b>${LOOKN[o[0]][look[o[0]]]}</b></button>`).join('')}</div><button class="btn ghost" type="button" data-act="speed">Velocità: ${fast?'veloce':'normale'}</button><button class="btn ghost" type="button" data-act="snd">Suoni: ${snd?'attivi':'spenti'}</button>${G&&!G.done?(G.decretoUsed?'<p>Decreto Reale già usato in questa partita.</p>':'<button class="btn ghost" type="button" data-act="decreto">Decreto Reale: annulla e ridai questa mano</button><p>Il Decreto Reale si può usare una sola volta per partita.</p>'):''}`;
+  return `<h2>Menu</h2><button class="btn" type="button" data-act="asknew">${G&&G.online?'Lascia il tavolo':'Nuova partita'}</button><button class="btn ghost" type="button" data-act="profile">Profilo</button><div class="eyebrow">Aspetto</div><div class="optg">${[['view','Vista del tavolo'],['hand','La tua mano'],['felt','Colore del tavolo'],['back','Dorso delle carte']].map(o=>`<button type="button" data-act="look:${o[0]}"><small>${o[1]}</small><b>${LOOKN[o[0]][look[o[0]]]}</b></button>`).join('')}</div><button class="btn ghost" type="button" data-act="speed">Velocità: ${fast?'veloce':'normale'}</button><button class="btn ghost" type="button" data-act="snd">Suoni: ${snd?'attivi':'spenti'}</button>${G&&!G.done&&!G.online?(G.decretoUsed?'<p>Decreto Reale già usato in questa partita.</p>':'<button class="btn ghost" type="button" data-act="decreto">Decreto Reale: annulla e ridai questa mano</button><p>Il Decreto Reale si può usare una sola volta per partita.</p>'):''}`;
 }
 function reopen(html){const m=$('modal');m.hidden=true;info(html);}
 function menuAct(a){
   if(a==='asknew')reopen(menuSheet(true));
+  else if(a==='new'&&G&&G.online){$('modal').hidden=true;$('modal').onclick=null;Online.leave();}
   else if(a==='new'){store.del(SAVE);$('modal').hidden=true;$('modal').onclick=null;home();}
   else if(a==='decreto'){$('modal').hidden=true;$('modal').onclick=null;decreto();}
   else if(a.startsWith('look:')){const k=a.slice(5),L=LOOK[k];look[k]=L[(L.indexOf(look[k])+1)%L.length];applyLook();savePrefs();renderAll();reopen(menuSheet());}
