@@ -419,6 +419,9 @@ body[data-view="alto"] #domino{top:60%}
 .medal .ring>i{position:absolute;right:-3px;bottom:-3px;min-width:24px;height:24px;border-radius:12px;background:#d62839;color:#fff;font:700 13px/24px var(--display);border:2px solid #0a0b10;box-sizing:content-box}
 .medal .ring>i.cr{background:var(--gold);color:#14161f}
 .phead .pav{font-size:24px;color:#fff}
+.auto{appearance:none;margin-left:auto;min-height:44px;padding:0 15px;border-radius:14px;border:1px solid var(--gold);background:transparent;color:var(--gold);font:700 14px Inter,system-ui,sans-serif;cursor:pointer}
+.auto.on{background:var(--gold);color:#14161f}
+#me .auto+b{margin-left:14px}
 </style>
 </head>
 <body>
@@ -990,13 +993,24 @@ function renderAll(){
   const me=$('me');
   me.className=inHand&&!G.over&&G.turn===0?'on':'';
   const ms=G?G.scores[0]:0;
-  me.innerHTML=`<span class="avc">${NAMES[0][0]}${lead===0?'<u>♛</u>':''}</span><span class="mi"><em>${NAMES[0]}${inHand&&G.bets&&G.bets[0]?' <i>S</i>':''}${inHand&&G.dealer===0?' <i>M</i>':''}</em><small>${inHand?subLine(0,live):''}</small></span><b class="${cls(ms)}">${ms}</b>`;
+  me.innerHTML=`<span class="avc">${NAMES[0][0]}${lead===0?'<u>♛</u>':''}</span><span class="mi"><em>${NAMES[0]}${inHand&&G.bets&&G.bets[0]?' <i>S</i>':''}${inHand&&G.dealer===0?' <i>M</i>':''}</em><small>${inHand?subLine(0,live):''}</small></span>${autoBtn(inHand)}<b class="${cls(ms)}">${ms}</b>`;
   const dom=inHand&&G.contract==='domino';
   $('table').classList.toggle('dom',!!dom);
   $('domino').hidden=!dom;$('trick').hidden=!!dom;
   if(dom)renderDomino();else renderTrick();
   renderHand();
 }
+/* Finisci tu: negli ultimi 4 turni della mano il bot può giocare al tuo posto. Non nella Partita Lampo. */
+function autoBtn(inHand){
+  if(!inHand||G.over||G.seq||G.picking)return '';
+  if(G.auto)return '<button type="button" class="auto on" data-auto>Riprendi</button>';
+  const n=G.hands[0].length;return n>=2&&n<=4?'<button type="button" class="auto" data-auto>Finisci tu</button>':'';
+}
+$('me').addEventListener('click',e=>{
+  if(!e.target.closest('[data-auto]')||!G||G.done)return;
+  G.auto=!G.auto;
+  if(G.auto&&pick){const r=pick.res,c=botMove(G,0);pick=null;pendRej=null;setStatus('Il bot gioca per te…');renderAll();r(c);}else renderAll();
+});
 function renderHand(){
   const el=$('hand');
   if(!G||!G.hands||G.done){el.innerHTML='';el.className='';el.style.height='';return;}
@@ -1146,6 +1160,7 @@ async function runTricks(){
     if(p===0){
       const legal=legalMoves(G,0);
       if(G.hands[0].length===1){setStatus('');await sleep(450);card=legal[0];}
+      else if(G.auto){setStatus('Il bot gioca per te…');await sleep(350);card=botMove(G,0);}
       else{setStatus(G.trick.length?'Tocca a te':'Tocca a te: apri la presa');SFX.turn();card=await humanPick(legal);}
     }else{setStatus(NAMES[p]+' gioca…');await sleep(600);card=botMove(G,p);}
     const full=playCard(G,p,card);renderAll();SFX.card();
@@ -1176,7 +1191,8 @@ async function runDomino(){
     const p=G.turn,legal=legalMoves(G,p);renderAll();
     if(!legal.length){setStatus(p===0?'Non hai carte giocabili: passi':NAMES[p]+' passa',p===0);await sleep(p===0?1100:650);G.turn=(p+1)%4;continue;}
     let card;
-    if(p===0){setStatus('Tocca a te: cala una carta');SFX.turn();card=await humanPick(legal);}
+    if(p===0&&G.auto){setStatus('Il bot gioca per te…');await sleep(350);card=botMove(G,0);}
+    else if(p===0){setStatus('Tocca a te: cala una carta');SFX.turn();card=await humanPick(legal);}
     else{setStatus(NAMES[p]+' gioca…');await sleep(650);card=botMove(G,p);}
     playCard(G,p,card);
     SFX.card();if(p!==0)setStatus(NAMES[p]+' cala '+cardName(card));
@@ -1207,7 +1223,7 @@ async function run(){
       const cs=G.choice||G.own?choiceState(G):null;
       if(cs){G.forceD=cs.forced?G.handIdx%4:cs.chooser;G.forceC=cs.forced||'no_tricks';}
       if(G.seq){G.forceC=G.seq[G.handIdx];G.forceD=G.handIdx%4;}
-      deal(G);G.bets=null;G.dump=null;setStatus('');dealAnim=true;renderAll();SFX.deal();setTimeout(()=>{dealAnim=false;},1300);
+      deal(G);G.bets=null;G.dump=null;G.auto=false;setStatus('');dealAnim=true;renderAll();SFX.deal();setTimeout(()=>{dealAnim=false;},1300);
       try{
         if(cs&&!cs.forced)await chooseContract(cs);
         await intro();
@@ -1335,6 +1351,7 @@ function rulesSheet(){
     `<div class="eyebrow">Le modalità</div>`+rule('Partita Lampo','7 mani','Due negative a sorte, Domino corto e quattro Dichiarazioni, una a testa. Ha punteggi suoi, più bassi.')+rule('King','13 mani','Le mani in ordine fisso.')+
     rule('Doppio King Automatico','26 mani','La sequenza del King giocata due volte.')+rule('Doppio King a Scelta Libera','26 mani','A turno il mazziere guarda le carte e sceglie. Ognuno sceglie 4 mani dal mazzo comune (le negative due volte, un Domino e una Più Prese) e 2 Dichiarazioni. Il Domino torna in automatico alla 13ª mano, La Più Prese alla 26ª.')+
     rule('Super King','52 mani','Ognuno ha le sue 13 mani e al suo turno sceglie quale giocare.')+
+    rule('Finisci tu','ultimi 4 turni','Se le carte che ti restano non contano più, il bot può finire la mano al tuo posto. Puoi riprendere quando vuoi. Nella Partita Lampo non si usa.')+
     `<div class="eyebrow">I Punti Abilità</div><p>I King Points sono la tua carriera: dipendono da come arrivi (Punti Vittoria) e da come giochi (Punti Abilità). Non cambiano i punti della partita. Decidono il titolo, da Corvo a King: un titolo nuovo è protetto per 3 partite, poi si può perdere.</p>`+
     ABIL.map(g=>`<p><b>${g[0]}</b></p><div class="recap">${g[1].map(x=>`<div><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div>`).join('');
 }

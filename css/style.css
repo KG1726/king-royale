@@ -411,3 +411,6 @@ body[data-view="alto"] #domino{top:60%}
 .medal .ring>i{position:absolute;right:-3px;bottom:-3px;min-width:24px;height:24px;border-radius:12px;background:#d62839;color:#fff;font:700 13px/24px var(--display);border:2px solid #0a0b10;box-sizing:content-box}
 .medal .ring>i.cr{background:var(--gold);color:#14161f}
 .phead .pav{font-size:24px;color:#fff}
+.auto{appearance:none;margin-left:auto;min-height:44px;padding:0 15px;border-radius:14px;border:1px solid var(--gold);background:transparent;color:var(--gold);font:700 14px Inter,system-ui,sans-serif;cursor:pointer}
+.auto.on{background:var(--gold);color:#14161f}
+#me .auto+b{margin-left:14px}
