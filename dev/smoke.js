@@ -9,9 +9,9 @@ var covered=0;
     await p.goto('file://'+process.argv[2]);
     if(mode==='tour'){await p.click('[data-v="tab:gara"]');}
     if(mode==='tut'){await p.click('[data-v="tut"]');}
-    else await p.click('#modal [data-v="'+mode+'"]');
+    else{if(mode==='c'||mode==='2')await p.click('#modal [data-v="dk"]');await p.click('#modal [data-v="'+mode+'"]');}
     const t0=Date.now();let fin='',finals=0,dec=false;
-    while(Date.now()-t0<150000){
+    while(Date.now()-t0<240000&&!errs.length){
       const st=await p.evaluate(()=>({h:G.handIdx,tr:G.trick?G.trick.length:0,ok:document.querySelectorAll('#hand .card.ok').length,txt:document.getElementById('modal').hidden?'':document.getElementById('modal').innerText}));
       if(/King Points/.test(st.txt)&&/ELO/.test(st.txt)&&!/Profilo/.test(st.txt.slice(0,20))){fin=st.txt.replace(/\n+/g,' | ').slice(0,520);finals++;if(mode!=='tour'||!/Gioca la finale/i.test(st.txt)||finals>3)break;}
       if(!dec&&st.h===1&&st.ok&&st.tr===1){dec=true;await p.evaluate(()=>decreto());continue;}

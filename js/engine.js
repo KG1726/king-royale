@@ -6,24 +6,30 @@ const SNAME={s:'Picche',h:'Cuori',c:'Fiori',d:'Quadri'};
 const RL={11:'J',12:'Q',13:'K',14:'A'};
 const rl=r=>RL[r]||String(r);
 const ORDER=['no_kj','no_queens','no_king_hearts','no_8_diamonds','no_hearts','no_tricks','no_last_two','domino','decl','decl','decl','decl','plus_tricks'];
-const INFO={
-  no_kj:{name:'No Re e Fanti',val:'−50 l\'uno',desc:'Ogni Re e ogni Fante che finisce nelle tue prese ti costa 50 punti.'},
-  no_queens:{name:'No Donne',val:'−75 l\'una',desc:'Ogni Donna che finisce nelle tue prese ti costa 75 punti.'},
-  no_king_hearts:{name:'No Re di Cuori',val:'−250',desc:'Chi prende il Re di Cuori perde 250 punti. Non si apre a cuori finché il seme non è stato giocato. Se non puoi rispondere al seme e hai il Re di Cuori, devi scartarlo.'},
-  no_8_diamonds:{name:'No 8 di Quadri',val:'−200',desc:'Chi prende l\'8 di Quadri perde 200 punti. Non si apre a quadri finché il seme non è stato giocato. Se non puoi rispondere al seme e hai l\'8 di Quadri, devi scartarlo.'},
-  no_hearts:{name:'No Cuori',val:'−25 l\'una',desc:'Ogni carta di cuori nelle tue prese ti costa 25 punti. Non si apre a cuori finché il seme non è stato giocato.'},
-  no_tricks:{name:'No Prese',val:'−25 l\'una',desc:'Ogni presa che fai ti costa 25 punti.'},
-  no_last_two:{name:'No Ultime Due',val:'−100 l\'una',desc:'Contano solo le ultime due prese della mano: ognuna costa 100 punti.'},
-  domino:{name:'Domino',val:'+25 / −25',desc:'Si parte dal 7 di Quadri. Al tuo turno cali una carta adiacente a una già sul tavolo, oppure un altro 7. Chi finisce per primo guadagna 25 punti per ogni carta rimasta agli altri, che ne perdono 25 per ogni carta in mano.'},
-  decl:{name:'Dichiarazione',val:'+25 a presa',desc:'Il mazziere sceglie la briscola e apre il gioco, oppure vende la dichiarazione: fissa quante prese vendere e chi compra gliele paga 50 punti l\'una, sceglie il seme e apre. Se il compratore fa meno prese di quelle comprate perde 100 punti per ogni presa mancante. Con la Chiamata del Sovrano chi dichiara punta a 10 prese: +300 se ci riesce, altrimenti −300 e +100 a ogni avversario. Non si apre a briscola finché non è stata giocata.'},
-  plus_tricks:{name:'La Più Prese',val:'+50, ultima +100',desc:'Senza briscola. Ogni presa vale 50 punti, l\'ultima ne vale 100.'}
-};
+/* Valori delle mani: la somma dei quattro giocatori a fine partita è sempre 0.
+   La Partita Lampo ha valori suoi: ogni negativa toglie 260, ogni Dichiarazione ne dà 130. */
+const VN={K:50,J:50,Q:75,kh:250,d8:200,h:25,t:25,l2:100,dom:25,decl:25};
+const VL={K:40,J:25,Q:65,kh:260,d8:260,h:20,t:20,l2:130,dom:10,decl:10};
+const vals=G=>G.seq?VL:VN;
+const mkInfo=(v,L)=>({
+  no_kj:{name:'No Re e Fanti',val:L?`Re −${v.K}, Fante −${v.J}`:`−${v.K} l'uno`,desc:L?`Ogni Re nelle tue prese ti costa ${v.K} punti, ogni Fante ${v.J}.`:`Ogni Re e ogni Fante che finisce nelle tue prese ti costa ${v.K} punti.`},
+  no_queens:{name:'No Donne',val:`−${v.Q} l'una`,desc:`Ogni Donna che finisce nelle tue prese ti costa ${v.Q} punti.`},
+  no_king_hearts:{name:'No Re di Cuori',val:`−${v.kh}`,desc:`Chi prende il Re di Cuori perde ${v.kh} punti. Non si apre a cuori finché il seme non è stato giocato. Se non puoi rispondere al seme e hai il Re di Cuori, devi scartarlo.`},
+  no_8_diamonds:{name:'No 8 di Quadri',val:`−${v.d8}`,desc:`Chi prende l'8 di Quadri perde ${v.d8} punti. Non si apre a quadri finché il seme non è stato giocato. Se non puoi rispondere al seme e hai l'8 di Quadri, devi scartarlo.`},
+  no_hearts:{name:'No Cuori',val:`−${v.h} l'una`,desc:`Ogni carta di cuori nelle tue prese ti costa ${v.h} punti. Non si apre a cuori finché il seme non è stato giocato.`},
+  no_tricks:{name:'No Prese',val:`−${v.t} l'una`,desc:`Ogni presa che fai ti costa ${v.t} punti.`},
+  no_last_two:{name:'No Ultime Due',val:`−${v.l2} l'una`,desc:`Contano solo le ultime due prese della mano: ognuna costa ${v.l2} punti.`},
+  domino:{name:L?'Domino corto':'Domino',val:`−${v.dom} a carta`,desc:(L?`Dodici carte sono già sul tavolo e ognuno ne ha dieci. Sotto il 7 si scende fino all'Asso, sopra si sale fino al Re: con il 3 a terra puoi mettere il 2, non il 4. Un 7 si può sempre giocare.`:`Si parte dal 7 di Quadri. Al tuo turno cali una carta adiacente a una già sul tavolo, oppure un altro 7.`)+` Chi finisce per primo guadagna ${v.dom} punti per ogni carta rimasta agli altri, che ne perdono ${v.dom} per ogni carta in mano.`},
+  decl:{name:'Dichiarazione',val:`+${v.decl} a presa`,desc:`Il mazziere sceglie la briscola e apre il gioco, oppure vende la dichiarazione. Si vende a prese: chi compra 3 prese ne deve 3 a chi ha venduto, da ${v.decl} punti l'una, poi sceglie il seme e apre. Non si apre a briscola finché non è stata giocata.`},
+  plus_tricks:{name:'La Più Prese',val:'+50, ultima +100',desc:`Senza briscola. Ogni presa vale 50 punti, l'ultima ne vale 100.`}
+});
+const INFO=mkInfo(VN),INFOL=mkInfo(VL,true);
 const dv=c=>c.r===14?1:c.r;
 function mkDeck(){const d=[];for(const s of SUITS)for(let r=2;r<=14;r++)d.push({s,r,id:s+r});return d;}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function sortHand(h){const o={s:0,h:1,c:2,d:3};return h.sort((a,b)=>o[a.s]-o[b.s]||b.r-a.r);}
 function newGame(mult){return{scores:[0,0,0,0],handIdx:0,history:[],mult:mult||1,decretoUsed:false};}
-const totalHands=G=>G.seq?G.seq.length:G.choice?24:13*(G.mult||1);
+const totalHands=G=>G.seq?G.seq.length:G.choice?26:13*(G.mult||1);
 function strength(hand){return hand.reduce((a,c)=>a+Math.max(0,c.r-10),0);}
 function deal(G){
   const d=shuffle(mkDeck());
@@ -32,48 +38,47 @@ function deal(G){
   G.trick=[];G.taken=[[],[],[],[]];G.tricksWon=[0,0,0,0];G.trickNo=1;G.broken=false;G.trump=null;
   G.played={};G.lastWinners=[];G.over=false;
   G.buyer=null;G.sold=0;G.sovereign=false;
-  G.board={s:null,h:null,c:null,d:null};G.domStarted=false;G.domWinner=-1;G.domLast=null;
+  G.board={s:{},h:{},c:{},d:{}};G.domStarted=false;G.domWinner=-1;G.domLast=null;
   setContract(G,G.forceC||ORDER[G.handIdx%13]);
+  /* Domino corto della Lampo: 12 carte già a terra, 10 a testa */
+  if(G.seq&&G.contract==='domino'){
+    d.slice(40).forEach(c=>{G.board[c.s][dv(c)]=1;});
+    G.hands=[0,1,2,3].map(i=>sortHand(d.slice(i*10,i*10+10)));G.domStarted=true;G.turn=G.leader;}
 }
 function setContract(G,c){
   G.contract=c;G.declarer=c==='decl'?G.dealer:null;G.leader=(G.dealer+1)%4;
   G.turn=c==='domino'?G.hands.findIndex(h=>h.some(x=>x.id==='d7')):G.leader;
 }
-/* Doppio King a scelta: 24 mani. Ogni giocatore sceglie 3 negative e 2 dichiarazioni;
-   Domino dopo 6 e 12 negative, Più Prese dopo 4 e 8 dichiarazioni. */
 const NEGS=ORDER.slice(0,7);
-/* Partita Lampo: tre negative a sorte, poi Domino, una Dichiarazione e La Più Prese. */
-const lampoSeq=()=>shuffle(NEGS.slice()).slice(0,3).concat(['domino','decl','plus_tricks']);
-/* La Scommessa: chi scommette chiude la mano senza penalità (+50) oppure perde 50. */
+/* Partita Lampo, 7 mani: due negative a sorte, Domino corto, quattro Dichiarazioni, una a testa. */
+const lampoSeq=()=>shuffle(NEGS.slice()).slice(0,2).concat(['domino','decl','decl','decl','decl']);
+/* La Scommessa: chiudere la mano senza penalità. Vale solo King Points (+50 o −100). */
 const BETC=['no_kj','no_queens','no_hearts','no_tricks'];
-function botBets(G,p){
-  const h=G.hands[p],c=G.contract,cnt=f=>h.filter(f).length,high=cnt(x=>x.r>=11);let risk;
-  if(c==='no_kj')risk=cnt(x=>x.r===11||x.r>=13)+high*.2;
-  else if(c==='no_queens')risk=cnt(x=>x.r>=12)*.8;
-  else if(c==='no_hearts')risk=cnt(x=>x.s==='h'&&x.r>=9)*1.2+high*.4;
-  else risk=high+cnt(x=>x.r>=8)*.3;
-  return risk<=[0,1.6,2.8,2.2][p]*(G.diff==='easy'?1.4:1);
-}
+/* Doppio King a Scelta Libera (G.choice), 26 mani: 6 scelte a testa, 4 dal mazzo comune
+   (7 negative due volte, un Domino, una Più Prese) e 2 Dichiarazioni.
+   Automatiche: Domino alla 13ª mano, La Più Prese alla 26ª.
+   Super King (G.own), 52 mani: ognuno sceglie tra le sue 13. */
 function choiceState(G){
-  const H=G.history,n=f=>H.filter(f).length;
-  const neg=n(h=>h.c.startsWith('no_')),dec=n(h=>h.c==='decl'),dom=n(h=>h.c==='domino'),plus=n(h=>h.c==='plus_tricks');
-  const chooser=(neg+dec)%4;let forced=null;
-  if((neg>=6&&dom===0)||(neg>=12&&dom===1))forced='domino';
-  else if((dec>=4&&plus===0)||(dec>=8&&plus===1))forced='plus_tricks';
-  const myNeg=n(h=>h.by===chooser&&h.c.startsWith('no_')),myDec=n(h=>h.by===chooser&&h.c==='decl');
-  const opts=[];
-  if(myNeg<3)for(const c of NEGS)if(n(h=>h.c===c)<2)opts.push(c);
+  const H=G.history;
+  if(G.own){
+    const chooser=G.handIdx%4,mine=H.filter(h=>h.by===chooser),used=c=>mine.filter(h=>h.c===c).length;
+    const opts=NEGS.concat(['domino','plus_tricks']).filter(c=>!used(c));if(used('decl')<4)opts.push('decl');
+    return{forced:null,chooser,opts,left:13-mine.length};
+  }
+  const ch=H.filter(h=>h.by>=0),chooser=ch.length%4,n=c=>ch.filter(h=>h.c===c).length;
+  const forced=G.handIdx===12?'domino':G.handIdx===25?'plus_tricks':null;
+  const mine=ch.filter(h=>h.by===chooser),myDec=mine.filter(h=>h.c==='decl').length,myCom=mine.length-myDec,opts=[];
+  if(myCom<4){for(const c of NEGS)if(n(c)<2)opts.push(c);for(const c of ['domino','plus_tricks'])if(!n(c))opts.push(c);}
   if(myDec<2)opts.push('decl');
-  return{forced,chooser,opts,myNeg,myDec,dec};
+  return{forced,chooser,opts,myCom,myDec,left:6-mine.length,rest:c=>NEGS.includes(c)?2-n(c):2};
 }
 function botChoose(G,p,opts){
   const h=G.hands[p],cnt=f=>h.filter(f).length,has=id=>h.some(c=>c.id===id);
-  const negs=opts.filter(c=>c!=='decl');
-  if(opts.includes('decl')&&(!negs.length||bestTrump(h).e>=4.5))return 'decl';
-  const danger={no_kj:cnt(c=>c.r===11||c.r===13)+.5*cnt(c=>c.r===14),no_queens:cnt(c=>c.r===12)+.3*cnt(c=>c.r>12),
-    no_king_hearts:has('h13')?3:has('h14')?2:0,no_8_diamonds:has('d8')?2:.5*cnt(c=>c.s==='d'&&c.r>8),
-    no_hearts:cnt(c=>c.s==='h'&&c.r>=10)+.2*cnt(c=>c.r>=13),no_tricks:.6*cnt(c=>c.r>=11),no_last_two:.5*cnt(c=>c.r>=12)-.3*cnt(c=>c.r<=5)};
-  return negs.reduce((a,b)=>danger[b]<danger[a]?b:a);
+  const good={decl:bestTrump(h).e-4.6,plus_tricks:1.2*(cnt(c=>c.r===14)+.7*cnt(c=>c.r===13)+.4*cnt(c=>c.r===12)-3.4),domino:.7*(2-mulliganValue(h))+.4*(cnt(c=>c.r===7)-1),
+    no_kj:-cnt(c=>c.r===11||c.r===13)-.5*cnt(c=>c.r===14),no_queens:-cnt(c=>c.r===12)-.3*cnt(c=>c.r>12),
+    no_king_hearts:has('h13')?-3:has('h14')?-2:0,no_8_diamonds:has('d8')?-2:-.5*cnt(c=>c.s==='d'&&c.r>8),
+    no_hearts:-cnt(c=>c.s==='h'&&c.r>=10)-.2*cnt(c=>c.r>=13),no_tricks:-.6*cnt(c=>c.r>=11),no_last_two:-.5*cnt(c=>c.r>=12)+.3*cnt(c=>c.r<=5)};
+  return opts.reduce((a,b)=>good[b]>good[a]?b:a);
 }
 function restrictedSuit(G){const c=G.contract;
   if(c==='no_king_hearts'||c==='no_hearts')return 'h';
@@ -84,7 +89,7 @@ function forcedId(G){return G.contract==='no_king_hearts'?'h13':G.contract==='no
 function dominoPlayable(G,c){
   if(!G.domStarted)return c.id==='d7';
   const v=dv(c);if(v===7)return true;
-  const b=G.board[c.s];return !!b&&(v===b[0]-1||v===b[1]+1);}
+  return !!G.board[c.s][v<7?v+1:v-1];}
 function legalMoves(G,p){
   const hand=G.hands[p];
   if(G.contract==='domino')return hand.filter(c=>dominoPlayable(G,c));
@@ -102,7 +107,7 @@ function legalMoves(G,p){
   return hand.slice();
 }
 function whyIllegal(G,p,card){
-  if(G.contract==='domino')return G.domStarted?'Quella carta non è adiacente a nessuna sul tavolo':'Si parte dal 7 di Quadri';
+  if(G.contract==='domino')return G.domStarted?'Non si aggancia: sotto il 7 si scende, sopra si sale':'Si parte dal 7 di Quadri';
   if(!G.trick.length){const rs=restrictedSuit(G);return 'Non puoi aprire a '+SNAME[rs].toLowerCase()+' finché il seme non è stato giocato';}
   const led=G.trick[0].card.s;
   if(G.hands[p].some(c=>c.s===led))return 'Devi rispondere a '+SNAME[led].toLowerCase()+' '+SYM[led];
@@ -114,8 +119,7 @@ function playCard(G,p,card){
   const h=G.hands[p];h.splice(h.findIndex(c=>c.id===card.id),1);
   G.played[card.id]=1;
   if(G.contract==='domino'){
-    const v=dv(card),b=G.board[card.s];
-    if(!b)G.board[card.s]=[7,7];else if(v<b[0])b[0]=v;else b[1]=v;
+    G.board[card.s][dv(card)]=1;
     G.domStarted=true;G.domLast=card.id;
     if(!h.length){G.domWinner=p;G.over=true;}else G.turn=(p+1)%4;
     return false;
@@ -142,27 +146,25 @@ function resolveTrick(G){
   return w;
 }
 function scoreHand(G){
-  const p=[0,0,0,0],c=G.contract;
+  const p=[0,0,0,0],c=G.contract,v=vals(G);
   for(let i=0;i<4;i++){const t=G.taken[i];
-    if(c==='no_kj')p[i]=-50*t.filter(x=>x.r===11||x.r===13).length;
-    else if(c==='no_queens')p[i]=-75*t.filter(x=>x.r===12).length;
-    else if(c==='no_king_hearts')p[i]=t.some(x=>x.id==='h13')?-250:0;
-    else if(c==='no_8_diamonds')p[i]=t.some(x=>x.id==='d8')?-200:0;
-    else if(c==='no_hearts')p[i]=-25*t.filter(x=>x.s==='h').length;
-    else if(c==='no_tricks')p[i]=-25*G.tricksWon[i];
-    else if(c==='decl')p[i]=25*G.tricksWon[i];
+    if(c==='no_kj')p[i]=-v.K*t.filter(x=>x.r===13).length-v.J*t.filter(x=>x.r===11).length;
+    else if(c==='no_queens')p[i]=-v.Q*t.filter(x=>x.r===12).length;
+    else if(c==='no_king_hearts')p[i]=t.some(x=>x.id==='h13')?-v.kh:0;
+    else if(c==='no_8_diamonds')p[i]=t.some(x=>x.id==='d8')?-v.d8:0;
+    else if(c==='no_hearts')p[i]=-v.h*t.filter(x=>x.s==='h').length;
+    else if(c==='no_tricks')p[i]=-v.t*G.tricksWon[i];
+    else if(c==='decl')p[i]=v.decl*G.tricksWon[i];
     else if(c==='plus_tricks')p[i]=50*G.tricksWon[i];
+    if(!p[i])p[i]=0;
   }
-  if(c==='no_last_two')G.lastWinners.forEach((w,k)=>{if(k>=11)p[w]-=100;});
+  if(c==='no_last_two')G.lastWinners.forEach((w,k)=>{if(k>=11)p[w]-=v.l2;});
   if(c==='plus_tricks'&&G.lastWinners.length===13)p[G.lastWinners[12]]+=50;
-  if(c==='decl'){
-    if(G.buyer!=null){p[G.declarer]+=G.sold*50;p[G.buyer]-=G.sold*50;if(G.over)p[G.buyer]-=100*Math.max(0,G.sold-G.tricksWon[G.buyer]);}
-    else if(G.sovereign&&G.over){const d=G.declarer;if(G.tricksWon[d]>=10)p[d]+=300;else{p[d]-=300;for(let i=0;i<4;i++)if(i!==d)p[i]+=100;}}
-  }
-  if(G.bets&&G.over&&BETC.includes(c))for(let i=0;i<4;i++)if(G.bets[i])p[i]+=p[i]===0?50:-50;
+  /* la vendita si paga in prese: chi compra ne deve tante quante ne ha promesse */
+  if(c==='decl'&&G.buyer!=null){p[G.declarer]+=G.sold*v.decl;p[G.buyer]-=G.sold*v.decl;}
   if(c==='domino'&&G.domWinner>=0){const w=G.domWinner;let tot=0;
-    for(let i=0;i<4;i++)if(i!==w){const n=G.hands[i].length;p[i]=-25*n;tot+=n;}
-    p[w]=25*tot;}
+    for(let i=0;i<4;i++)if(i!==w){const n=G.hands[i].length;p[i]=-v.dom*n;tot+=n;}
+    p[w]=v.dom*tot;}
   return p;
 }
 function mulliganValue(hand){return hand.reduce((a,c)=>a+(c.r>=13?1:(c.r===12||c.r===2)?.5:0),0);}
@@ -255,6 +257,6 @@ function evalTrump(hand,s){
 function bestTrump(hand){let b={s:'s',e:-1};for(const s of SUITS){const e=evalTrump(hand,s);if(e>b.e)b={s,e};}return b;}
 /* Carattere: Livia (1) prudente, Enzo (2) spavaldo */
 const botSellOffer=(hand,p)=>bestTrump(hand).e<(p===1?3.6:p===2?2.4:3)?1:0;
-const botBuys=(hand,n,p)=>{const e=bestTrump(hand).e+(p===2?.9:p===1?-.8:0);return e>=2*n+3.2&&e>=n+1;};
-const botSovereign=(hand,p)=>bestTrump(hand).e>=(p===2?8.8:9.5);
+const BUYM=3.2;
+const botBuys=(hand,n,p)=>{const e=bestTrump(hand).e+(p===2?.9:p===1?-.8:0);return e>=n+BUYM;};
 //</ENGINE>
