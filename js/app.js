@@ -12,7 +12,7 @@ class Restart extends Error{}
 const sleep=ms=>{const t=tok;return new Promise((res,rej)=>setTimeout(()=>t!==tok?rej(new Abort()):restart?rej(new Restart()):res(),fast?ms*.45:ms));};
 const save=()=>store.set(SAVE,{scores:G.scores,handIdx:G.handIdx,history:G.history,mult:G.mult,decretoUsed:G.decretoUsed,choice:G.choice,own:G.own,seq:G.seq,tour:G.tour,diff:G.diff,arcade:G.arcade,track:G.track});
 const PKEY='king-royale-profile-v1';
-const P=Object.assign({games:0,wins:0,hands:0,points:0,rating:0,arcade:1,perfect:0,slam:0,forced:0,ghost:0,martyr:0,architect:0,comeback:0,superWins:0,clean:0,cappotto:0,boia:0,banker:0,cold:0,lampo:0,pollo:0,broken:0,elo:1000},store.get(PKEY)||{});
+const P=Object.assign({games:0,wins:0,hands:0,points:0,rating:0,arcade:1,elo:1000,perfect:0,slam:0,forced:0,comeback:0,banker:0,cold:0,lampo:0,champ:0,magnet:0,pollo:0,broken:0,naked:0,crash:0,deserter:0},store.get(PKEY)||{});
 if(P.architect){P.banker=(P.banker||0)+P.architect;P.architect=0;}
 const saveP=()=>store.set(PKEY,P);
 if(!P.kp2){P.rating=(P.rating||0)*10;P.kp2=1;}
@@ -21,13 +21,7 @@ const LOOK={view:['3d','alto'],hand:['ventaglio','due file'],felt:['rosso','smer
 const look={view:'3d',hand:'ventaglio',felt:'rosso',back:'oro'};
 const LOOKN={view:{'3d':'In prospettiva','alto':'Dall\'alto'},hand:{'ventaglio':'A ventaglio','due file':'Su due file'},felt:{rosso:'Rosso',smeraldo:'Smeraldo',blu:'Blu',viola:'Viola'},back:{oro:'Oro',rosso:'Rosso',notte:'Notte'}};
 function applyLook(){const d=document.body.dataset;d.view=look.view;d.felt=look.felt;d.back=look.back;}
-let snd=true,AC=null,dealAnim=false,homeTab='gioca',P0={};
-function av(i){
-  let m,s;
-  if(i===0){const t=titleOf(P.rating);m=t.mark;s=t.suit;}
-  else{m=G&&G.diff==='easy'?'3':G&&G.diff==='hard'?'K':'J';s=['','h','s','d'][i];}
-  return `<span class="av ${s&&red(s)?'red':''}">${m}${s?SYM[s]:''}</span>`;
-}
+let snd=true,AC=null,dealAnim=false,homeTab='gioca';
 function tone(f,d,type,vol,when,f2){
   try{
     if(!snd)return;
@@ -51,27 +45,46 @@ const SFX={
 };
 const DIFFN={easy:'Principiante',medium:'Intermedio',hard:'Esperto'};
 const savePrefs=()=>store.set(PREFS,{fast,diff,snd,look});
-const TITLES=[[100000,"L'Innominabile",'♛'],[68000,"L'Asso Sovrano",'A'],[48000,'Il Re Consacrato','K'],[32000,'La Dama Velata','Q'],[20000,'Il Fante Giurato','J'],[12000,'Il Dieci Alfiere','10'],[6000,"Il Sette d'Arme",'7'],[2000,'Lo Scarto Errante','3'],[0,'Il Due Mendico','2']];
+const TITLES=[[0,'Corvo'],[3000,'Volpe'],[9000,'Falco'],[20000,'Lupo'],[42000,'Orso'],[80000,'Leone'],[140000,'Grifone'],[230000,'Fenice'],[360000,'Drago'],[550000,'King']];
+const BEAST={"Corvo": "<path d=\"M47 46 C48 27 41 8 25 7 C17 7 12 11 11 17 L14 27 C16 32 21 35 17 46 Z\" fill=\"#5a6480\"/><path d=\"M14 12 C6 15 2 20 0 27 C6 25 12 27 18 25 L20 17 Z\" fill=\"#2f3647\"/><path d=\"M0 27 C6 25 12 27 18 25 L17 22 C11 24 5 24 0 27 Z\" fill=\"#8f9ab3\"/><path d=\"M25 7 C36 9 43 22 47 46 L39 33 L37 38 L32 25 L29 28 Z\" fill=\"#7e8aa8\"/><path d=\"M15 11 L28 14 L26 18 L17 15 Z\" fill=\"#2f3647\"/><circle cx=\"22\" cy=\"18.5\" r=\"2.4\" fill=\"#f2b84b\"/><circle cx=\"21.8\" cy=\"18.7\" r=\"1.2\" fill=\"#14161f\"/>", "Volpe": "<path d=\"M5 4 L18 14 H30 L43 4 L42 24 L24 45 L6 24 Z\" fill=\"#e8792b\"/><path d=\"M7 24 L19 27 L24 45 Z M41 24 L29 27 L24 45 Z\" fill=\"#f4f5f7\"/><path d=\"M9 9 L16 15 L10 19 Z M39 9 L32 15 L38 19 Z\" fill=\"#7a3310\"/><path d=\"M14 21 L20 24 L15 26 Z M34 21 L28 24 L33 26 Z M21 38 H27 L24 43 Z\" fill=\"#14161f\"/>", "Falco": "<path d=\"M45 46 C46 24 39 7 24 7 C15 7 9 13 9 20 C9 27 13 31 18 33 L20 46 Z\" fill=\"#b9834a\"/><path d=\"M10 23 C11 29 14 31 18 33 L20 46 H30 C30 36 27 27 20 24 Z\" fill=\"#f3e3c8\"/><path d=\"M10 15 C4 16 1 22 4 29 C7 25 11 25 15 25 L15 17 Z\" fill=\"#f2b84b\"/><path d=\"M22 21 L27 32 L24 33 L19 22 Z\" fill=\"#5a3513\"/><circle cx=\"21\" cy=\"17.5\" r=\"3.2\" fill=\"#f2b84b\"/><circle cx=\"20.6\" cy=\"17.5\" r=\"1.7\" fill=\"#14161f\"/>", "Lupo": "<path d=\"M8 5 L18 14 H30 L40 5 L42 24 L33 36 L24 44 L15 36 L6 24 Z\" fill=\"#cfd4de\"/><path d=\"M24 44 L15 36 L18 25 L24 29 L30 25 L33 36 Z\" fill=\"#f4f5f7\"/><path d=\"M13 21 L20 24 L15 26 Z M35 21 L28 24 L33 26 Z M21 37 H27 L24 41 Z\" fill=\"#14161f\"/>", "Orso": "<circle cx=\"11\" cy=\"12\" r=\"7\" fill=\"#8a5a35\"/><circle cx=\"37\" cy=\"12\" r=\"7\" fill=\"#8a5a35\"/><circle cx=\"11\" cy=\"12\" r=\"3.4\" fill=\"#5a3518\"/><circle cx=\"37\" cy=\"12\" r=\"3.4\" fill=\"#5a3518\"/><path d=\"M24 7 C38 7 43 17 42 27 C41 38 33 44 24 44 C15 44 7 38 6 27 C5 17 10 7 24 7 Z\" fill=\"#a36d42\"/><path d=\"M24 25 C32 25 34 31 33 35 C32 40 28 42 24 42 C20 42 16 40 15 35 C14 31 16 25 24 25 Z\" fill=\"#e7cfae\"/><circle cx=\"16\" cy=\"21\" r=\"2.4\" fill=\"#14161f\"/><circle cx=\"32\" cy=\"21\" r=\"2.4\" fill=\"#14161f\"/><path d=\"M20 28 H28 L24 33 Z\" fill=\"#14161f\"/><path d=\"M24 33 V37 M20 38 Q24 40 28 38\" stroke=\"#14161f\" stroke-width=\"1.6\" fill=\"none\" stroke-linecap=\"round\"/>", "Leone": "<path d=\"M24 1 L31 6 L40 5 L41 14 L47 21 L43 29 L43 38 L34 40 L24 47 L14 40 L5 38 L5 29 L1 21 L7 14 L8 5 L17 6 Z\" fill=\"#b4611c\"/><path d=\"M12 14 L18 12 H30 L36 14 L38 24 L32 36 L24 42 L16 36 L10 24 Z\" fill=\"#f2b84b\"/><path d=\"M24 24 L30 32 L24 42 L18 32 Z\" fill=\"#fbe3ae\"/><path d=\"M14 20 L21 22 L16 25 Z M34 20 L27 22 L32 25 Z M20 29 H28 L24 34 Z\" fill=\"#14161f\"/>", "Grifone": "<path d=\"M46 46 C48 26 42 12 36 9 L38 1 L28 7 C16 5 9 12 9 20 C9 28 14 31 18 33 L17 46 Z\" fill=\"#e6e9f0\"/><path d=\"M24 30 L30 34 L36 30 L46 46 H17 L18 35 Z\" fill=\"#c99a3a\"/><path d=\"M10 14 C3 15 0 22 4 30 C7 26 11 25 16 25 L16 17 Z\" fill=\"#f2b84b\"/><path d=\"M36 9 L38 1 L28 7 Z\" fill=\"#c99a3a\"/><path d=\"M17 13 L28 14 L27 17 L18 16 Z\" fill=\"#8d94a3\"/><circle cx=\"22\" cy=\"19\" r=\"2.7\" fill=\"#14161f\"/><circle cx=\"21.3\" cy=\"18.3\" r=\"0.9\" fill=\"#f4f5f7\"/>", "Fenice": "<path d=\"M20 13 C15 7 19 4 18 0 C24 3 27 6 27 10 C30 7 30 3 34 1 C35 6 37 9 35 13 C40 12 41 8 46 8 C45 15 47 19 43 23 C47 24 46 28 48 30 C46 36 46 41 47 46 H18 C22 37 13 34 11 27 Z\" fill=\"#f2b84b\"/><path d=\"M22 13 C27 9 30 13 34 12 C35 18 41 19 39 26 C43 31 40 38 42 46 H18 C22 37 12 34 10 26 C9 18 15 13 22 13 Z\" fill=\"#f26a1b\"/><path d=\"M23 16 C32 17 35 27 33 34 C32 39 34 43 35 46 H18 C22 37 12 34 10 26 C9 19 16 15 23 16 Z\" fill=\"#c81e2b\"/><path d=\"M12 18 C5 19 1 24 3 32 C7 28 11 28 16 27 L17 20 Z\" fill=\"#fbe7a8\"/><path d=\"M15 17 L28 19 L23 25 L18 24 Z\" fill=\"#fff3cf\"/><path d=\"M20 20 L25 20 L22 24 Z\" fill=\"#14161f\"/>", "Drago": "<path d=\"M7 1 C6 10 12 14 18 15 L24 11 L30 15 C36 14 42 10 41 1 C48 11 45 21 39 24 L42 31 L34 32 L31 41 L24 47 L17 41 L14 32 L6 31 L9 24 C3 21 0 11 7 1 Z\" fill=\"#2f9e6b\"/><path d=\"M24 11 L30 15 L29 28 L31 41 L24 47 L17 41 L19 28 L18 15 Z\" fill=\"#5fd39a\"/><path d=\"M11 22 L20 25 L14 29 Z M37 22 L28 25 L34 29 Z\" fill=\"#f2b84b\"/><path d=\"M15.500 24.500 L17.500 27 L15.500 28 Z M32.500 24.500 L30.500 27 L32.500 28 Z M20.500 38 L22.500 41 L20 41.500 Z M27.500 38 L25.500 41 L28 41.500 Z M22 16 H26 L24 23 Z\" fill=\"#0d3b27\"/>", "King": "<path d=\"M6 38 L3 12 L15 23 L24 6 L33 23 L45 12 L42 38 Z\" fill=\"#f2b84b\"/><path d=\"M7 41 H41 V45 H7 Z\" fill=\"#f2b84b\"/><path d=\"M24 6 L33 23 L45 12 L42 38 H24 Z\" fill=\"#d99a2b\"/><path d=\"M24 36 L17.500 29.500 A3.800 3.800 0 0 1 24 25.500 A3.800 3.800 0 0 1 30.500 29.500 Z\" fill=\"#d62839\"/><circle cx=\"3\" cy=\"12\" r=\"2.4\" fill=\"#fbe7a8\"/><circle cx=\"45\" cy=\"12\" r=\"2.4\" fill=\"#fbe7a8\"/><circle cx=\"24\" cy=\"6\" r=\"2.4\" fill=\"#fbe7a8\"/>"};
 const DIV=['s','c','d','h'];
-function titleOf(r){
-  const i=TITLES.findIndex(t=>r>=t[0]),t=TITLES[i],up=i>0?TITLES[i-1]:null;
-  const full=(k,d)=>TITLES[k][1]+(k>=2?' di '+SNAME[DIV[d]]:'');
-  if(i<2)return{name:t[1],rank:t[1],mark:t[2],suit:null,div:-1,min:t[0],next:up?[up[0],up[1]]:null};
-  const span=(up[0]-t[0])/4,d=Math.min(3,Math.floor((r-t[0])/span));
-  return{name:full(i,d),rank:t[1],mark:t[2],suit:DIV[d],div:d,min:Math.round(t[0]+d*span),next:d<3?[Math.round(t[0]+(d+1)*span),full(i,d+1)]:[up[0],full(i-1,0)]};
+const emblem=(n,px,c)=>`<span class="emb ${c||''}" style="--e:${px}px"><svg role="img" aria-label="Stemma ${n}" viewBox="0 0 48 48">${BEAST[n]}</svg></span>`;
+const rankOf=r=>{let k=0;TITLES.forEach((t,i)=>{if(r>=t[0])k=i;});return k;};
+/* il titolo in uso (P.rank) può restare sopra la soglia durante le 3 partite di protezione */
+function titleNow(){
+  const r=P.rating,i=P.rank,t=TITLES[i],up=TITLES[i+1],full=(k,d)=>TITLES[k][1]+(k<9?' di '+SNAME[DIV[d]]:'');
+  if(!up)return{i,name:t[1],beast:t[1],suit:null,div:-1,min:t[0],next:null};
+  const span=(up[0]-t[0])/4,d=Math.max(0,Math.min(3,Math.floor((r-t[0])/span)));
+  return{i,name:full(i,d),beast:t[1],suit:DIV[d],div:d,min:t[0]+d*span,next:d<3?[t[0]+(d+1)*span,full(i,d+1)]:[up[0],full(i+1,0)]};
 }
 const TIERS=[[100,'Leggenda'],[40,'Diamante'],[15,'Oro'],[5,'Argento'],[1,'Bronzo']];
 const SEALS=[
-  ['perfect','Lo Spettro','Chiudi una mano negativa senza prendere penalità.'],
-  ['slam','Il Tiranno','Fai 10 o più prese in una mano di Dichiarazione.'],
-  ['forced','Il Cecchino','Scarica il Re di Cuori o l\'8 di Quadri su un avversario.'],
-  ['comeback','Il Ribaltone','Sei ultimo dopo il Domino e vinci la partita.'],
-  ['banker','Il Banchiere','Compra una dichiarazione e mantieni le prese promesse, oppure vendila a chi poi non le mantiene.'],
-  ['cold','Sangue Freddo','Riesci in una Chiamata del Sovrano.'],
-  ['lampo','Lampo','Chiudi il Domino quando agli altri restano almeno 12 carte.'],
-  ['champ','Il Campione','Vinci un torneo a 16.'],
-  ['pollo','Il Pollo','Prendi Re di Cuori e 8 di Quadri nella stessa partita. Il marchio resta acceso per 10 partite: se non ci ricaschi si spegne.',1],
-  ['broken','Cuore Infranto','Prendi tutte e 13 le cuori in No Cuori. Il marchio resta acceso per 10 partite: se non ci ricaschi si spegne.',1]];
+  ['perfect','Lo Spettro','Sale se chiudi No Prese, No Cuori, No Re e Fanti o No Donne senza penalità. Scende se in una di quelle mani prendi tutte le penalità.'],
+  ['slam','Il Tiranno','Sale se fai 8 o più prese in una Dichiarazione. Scende se ne fai 2 o meno quando scegli tu la briscola.'],
+  ['forced','Il Cecchino',"Sale se scarichi il Re di Cuori o l'8 di Quadri su un avversario. Scende se li prendi entrambi nella stessa partita."],
+  ['comeback','Il Ribaltone','Sale se dopo il Domino sei terzo o ultimo e vinci. Scende se sei primo dopo il Domino e finisci ultimo.'],
+  ['banker','Il Banchiere','Sale se compri una Dichiarazione e mantieni la promessa, o la vendi a chi non la mantiene. Scende se compri e non mantieni.'],
+  ['cold','Sangue Freddo','Sale se riesci in una Chiamata del Sovrano. Scende se la fallisci.'],
+  ['lampo','Il Fulmine','Sale se chiudi il Domino quando agli altri restano almeno 8 carte in tutto. Scende se resti con 6 o più carte. Non vale nella Partita Lampo.'],
+  ['champ','Il Campione','Sale se vinci un torneo. Scende se arrivi ultimo in finale.'],
+  ['magnet','La Calamita','Si accende se prendi il Re di Cuori in 3 partite di fila.',1],
+  ['pollo','Il Pollo','Si accende se prendi Re di Cuori e 8 di Quadri nella stessa partita.',1],
+  ['broken','Cuore Infranto','Si accende se prendi tutte e 13 le cuori in No Cuori.',1],
+  ['naked','Il Re Nudo','Si accende se chiami il Sovrano e fai 5 prese o meno.',1],
+  ['crash','Il Crollo','Si accende se sei primo dopo il Domino e finisci ultimo.',1],
+  ['deserter','Il Disertore','Si accende se abbandoni una partita tra persone vere: arriva con la versione online.',1]];
+const SHAMEHOW=' Parte da 3: ogni partita senza ricascarci toglie 1, se ci ricaschi sale di 1. A 0 si spegne.';
+/* gradi: P.gr è il grado già pagato, P.hold[id][g] le partite finite tenendo almeno il grado g.
+   Dopo HOLDN partite il grado è consacrato e il sigillo non scende più sotto quella soglia. */
+const TH=[0,1,5,15,40,100],TKP=[0,100,250,600,1500,4000],GN=['','Bronzo','Argento','Oro','Diamante','Leggenda'],HOLDN=20;
+const gradeOf=n=>{let g=0;TH.forEach((t,i)=>{if(i&&n>=t)g=i;});return g;};
+const consOf=id=>{const h=P.hold[id]||[];let g=0;for(let k=1;k<=5;k++)if((h[k]||0)>=HOLDN)g=k;return g;};
+const bump=(id,d)=>{P[id]=Math.max(TH[consOf(id)],(P[id]||0)+d);};
+if(!P.v3){
+  P.v3=1;P.gr={};P.hold={};P.sh={};P.rank=rankOf(P.rating);P.prot=0;P.ws=0;P.khS=0;P.freeS=0;
+  SEALS.forEach(x=>{if(!x[3])P.gr[x[0]]=gradeOf(P[x[0]]||0);});
+  ['pollo','broken'].forEach(k=>{if(P.shame&&P.shame[k]>0)P.sh[k]=Math.min(3,P.shame[k]);});delete P.shame;
+}
 function arcadeObjective(level){
   const zero=(h,c)=>{const e=h.find(x=>x.c===c);return !e||e.pts[0]>=0;};
   if(level===1)return{description:'Vinci la partita piazzandoti al primo posto.',check:w=>w};
@@ -85,24 +98,30 @@ function arcadeObjective(level){
   return{description:'Arriva primo e chiudi in positivo (punteggio sopra 0).',check:(w,sc)=>w&&sc>0};
 }
 function handStats(pts){
-  const c=G.contract;P.hands++;
-  if(c.startsWith('no_')&&pts[0]>=0)P.perfect++;
-  if(c==='decl'&&G.tricksWon[0]>=10)P.slam++;
-  if(c==='decl'&&G.buyer===0&&G.tricksWon[0]>=G.sold)P.banker++;
-  if(c==='decl'&&G.tricksWon[0]===13)P.cappotto++;
-  if(c==='decl'&&G.declarer===0&&G.buyer!=null&&G.tricksWon[G.buyer]<G.sold)P.banker++;
-  if(c==='decl'&&G.sovereign&&G.declarer===0&&G.buyer==null&&G.tricksWon[0]>=10)P.cold++;
-  if(c==='domino'&&!G.seq&&G.domWinner===0&&G.hands.reduce((a,h)=>a+h.length,0)>=12)P.lampo++;
-  if(c==='no_hearts'&&pts[0]===-13*vals(G).h){P.broken++;(P.shame=P.shame||{}).broken=11;}
-  if(G.handIdx<totalHands(G)){const sc=G.scores;
-    if(sc.every((v,i)=>i===0||v<sc[0]))G.track.everFirst=true;
-    if(c==='domino'&&G.handIdx<=13&&sc.every((v,i)=>i===0||v>sc[0]))G.track.lastAfterDomino=true;}
-  saveP();
+  const c=G.contract,T=G.track,v=vals(G),tw=G.tricksWon[0],FULL={no_tricks:-13*v.t,no_hearts:-13*v.h,no_kj:-4*(v.K+v.J),no_queens:-4*v.Q};P.hands++;
+  if(FULL[c]){if(pts[0]>=0)bump('perfect',1);else if(pts[0]<=FULL[c])bump('perfect',-1);}
+  if(c==='no_hearts'&&pts[0]<=FULL.no_hearts)T.broken=1;
+  if(c==='decl'){
+    const boss=G.buyer==null?G.declarer:G.buyer;
+    if(tw>=8)bump('slam',1);else if(boss===0&&tw<=2)bump('slam',-1);
+    if(G.buyer===0)bump('banker',tw>=G.sold?1:-1);
+    else if(G.buyer!=null&&G.declarer===0&&G.tricksWon[G.buyer]<G.sold)bump('banker',1);
+    if(G.sovereign&&G.declarer===0&&G.buyer==null){bump('cold',tw>=10?1:-1);if(tw<=5)T.naked=1;}
+  }
+  if(c==='domino'){
+    if(!G.seq){if(G.domWinner===0&&G.hands.reduce((a,h)=>a+h.length,0)>=8)bump('lampo',1);else if(G.hands[0].length>=6)bump('lampo',-1);}
+    if(T.domPlace==null)T.domPlace=1+G.scores.filter(x=>x>G.scores[0]).length;
+  }
+  /* chi ha rifilato il Re di Cuori o l'8 di Quadri a chi */
+  const x=G.dump;if(x){
+    if(x.p===0){bump('forced',1);(T.dumped=T.dumped||{})[x.id]=1;if(T.hit&&T.hit[x.w]){T.venge=(T.venge||0)+1;T.hit[x.w]=0;}}
+    else if(x.w===0)(T.hit=T.hit||{})[x.p]=1;}
+  G.dump=null;saveP();
 }
 /* King Points come da "Le Leggi dell'Arena": Punti Vittoria (base del tavolo) + Punti Abilità */
-function kingPoints(place){
+function kingPoints(place,series){
   const sc=G.scores,H=G.history,v=vals(G),items=[],add=(t,x)=>{if(x)items.push([t,x]);},pos=sc[0]>=0;
-  const B={easy:[500,200],medium:[1500,600],hard:[4000,1600]}[G.diff]||[1500,600],len=G.mult||1;
+  const B={easy:[500,200],medium:[1500,1050],hard:[3000,3000]}[G.diff]||[1500,1050],len=G.mult||1;
   const wp=place===1?B[0]:place===2?(pos?.2*B[0]:-.5*B[1]):place===3?(pos?.05*B[0]:-.75*B[1]):-B[1];
   add(place===1?'Il Trionfatore':place===4?'Lo Sconfitto':pos?'Il Sopravvissuto':'Il Caduto',Math.round(wp*len));
   const FULL={no_tricks:[-13*v.t,75],no_hearts:[-13*v.h,60],no_kj:[-4*(v.K+v.J),40],no_queens:[-4*v.Q,30]};
@@ -130,6 +149,12 @@ function kingPoints(place){
     const a=h.c==='domino'?h.pts:h.tws,o=a.slice(1);
     add(`${INFO[h.c].name} scelto da te`,o.every(x=>x<a[0])?100:o.every(x=>x>a[0])?-200:0);});
   add('Scommesse',H.filter(h=>h.bet&&h.bet[0]).reduce((a,h)=>a+(h.pts[0]>=0?50:-100),0));
+  series.forEach(x=>add(x[0],x[1]));
+  if(G.track.dumped&&G.track.dumped.h13&&G.track.dumped.d8)add('Colpo Doppio',100);
+  if(G.track.venge)add('La Vendetta',50*G.track.venge);
+  if(dec.filter(h=>h.buy>0&&h.tw<h.buy).length>=2)add('Mani Bucate',-150);
+  add('A Bocca Asciutta',-50*H.filter(h=>h.c==='plus_tricks'&&h.tw===0).length);
+  add('Doppia Beffa',-50*H.filter(h=>h.c==='no_last_two'&&h.pts[0]<=-2*v.l2).length);
   /* Lo Zimbello Reale e gli Schianti non si sommano: vale il più pesante */
   let zim=0;if(negs.length){const t=[0,1,2,3].map(i=>negs.reduce((a,h)=>a+h.pts[i],0));if(t.every((x,i)=>i===0||x>t[0]))zim=-100;}
   if(zim<crash)add('Lo Zimbello Reale',zim);else add('Lo Schianto',crash);
@@ -143,69 +168,83 @@ function eloDelta(){
   return Math.round(40*(G.seq?.6:1)*s/3);
 }
 function endGame(){
-  const sc=G.scores,place=1+sc.filter(v=>v>sc[0]).length,win=place===1;
-  const K=kingPoints(place),E=eloDelta();let d=K.total,arc='';
-  P.games++;P.points+=sc[0];
-  /* le vergogne si scontano: restano accese per 10 partite */
-  P.shame=P.shame||{};['pollo','broken'].forEach(k=>{if(P.shame[k]>0)P.shame[k]--;});
-  if(win){P.wins++;if(G.mult===4)P.superWins++;if(!G.track.everFirst)P.ghost++;if(G.track.lastAfterDomino)P.comeback++;}
-  const negH=G.history.filter(h=>h.c.startsWith('no_')),took=c=>G.history.some(h=>h.c===c&&h.pts[0]<0);
-  if(negH.length>=7&&negH.every(h=>h.pts[0]>=0))P.clean++;
-  if(took('no_king_hearts')&&took('no_8_diamonds')){P.pollo++;P.shame.pollo=10;}
+  const sc=G.scores,T=G.track,H=G.history,place=1+sc.filter(v=>v>sc[0]).length,win=place===1,E=eloDelta(),series=[];let arc='';
+  P.games++;P.points+=sc[0];if(win)P.wins++;
+  const ran=c=>H.some(h=>h.c===c),took=c=>H.some(h=>h.c===c&&h.pts[0]<0),kh=took('no_king_hearts');
+  /* serie tra una partita e l'altra */
+  P.ws=win?P.ws+1:0;
+  if(P.ws===3)series.push(['In Serie: 3 vittorie di fila',300]);if(P.ws===5){series.push(['In Serie: 5 vittorie di fila',1000]);P.ws=0;}
+  if(ran('no_king_hearts')){
+    if(kh){P.khS++;P.freeS=0;}else{P.khS=0;P.freeS++;}
+    if(P.khS===3)series.push(['La Calamita: 3 di fila',-150]);if(P.khS===5)series.push(['La Calamita: 5 di fila',-500]);
+    if(P.freeS===10){series.push(['Il Fuggitivo',200]);P.freeS=0;}}
+  /* sigilli che dipendono da tutta la partita */
+  const both=kh&&took('no_8_diamonds'),fall=T.domPlace===1&&place===4;
+  if(both)bump('forced',-1);
+  if(win&&T.domPlace>=3)bump('comeback',1);else if(fall)bump('comeback',-1);
+  if(G.tour&&G.tour.stage===2){if(win)bump('champ',1);else if(place===4)bump('champ',-1);}
+  /* vergogne: si accendono a 3, salgono se ci ricaschi, scendono di 1 a ogni partita pulita */
+  const shame=(id,yes)=>{const n=P.sh[id]||0;if(yes)P[id]=(P[id]||0)+1;P.sh[id]=n?(yes?n+1:n-1):yes?3:0;};
+  shame('pollo',both);shame('broken',!!T.broken);shame('naked',!!T.naked);shame('crash',fall);
+  if(ran('no_king_hearts'))shame('magnet',P.sh.magnet?kh:P.khS>=3);
   if(G.arcade){const o=arcadeObjective(G.arcade);
-    if(o.check(win,sc[0],G.history)){if(P.arcade===G.arcade&&P.arcade<100)P.arcade++;
+    if(o.check(win,sc[0],H)){if(P.arcade===G.arcade&&P.arcade<100)P.arcade++;
       arc=`<p><b class="pos">Obiettivo raggiunto.</b> ${G.arcade<100?'Sali al livello '+P.arcade+'.':'Hai completato l\'Arcade.'}</p>`;}
     else arc=`<p><b class="neg">Obiettivo mancato.</b> ${o.description}</p>`;}
-  if(G.tour&&G.tour.stage===2&&win)P.champ=(P.champ||0)+1;
-  /* Forgiatura: ogni sigillo che sale di grado in questa partita dà King Points */
-  const tierIdx=n=>TIERS.filter(t=>n>=t[0]).length,TB=[0,100,250,600,1500,4000];let forge=0;
-  SEALS.forEach(x=>{if(x[3])return;const a=tierIdx(P0[x[0]]||0),b=tierIdx(P[x[0]]||0);for(let k=a+1;k<=b;k++)forge+=TB[k];});
-  if(forge){d+=forge;K.items.push(['Forgiatura dei sigilli',forge]);}
-  const before=titleOf(P.rating).name;P.rating=Math.max(0,P.rating+d);P.elo=Math.max(100,(P.elo||1000)+E);const after=titleOf(P.rating).name;
+  const K=kingPoints(place,series);let d=K.total,news='';
+  /* gradi dei sigilli: i King Points si prendono salendo e si restituiscono scendendo */
+  SEALS.forEach(x=>{if(x[3])return;const id=x[0],a=P.gr[id]||0,b=gradeOf(P[id]||0),c0=consOf(id);let k=0;
+    for(let g=a+1;g<=b;g++)k+=TKP[g];for(let g=a;g>b;g--)k-=TKP[g];
+    if(k){d+=k;K.items.push([`${x[1]}: ${b>a?GN[b]:b?'scende a '+GN[b]:'perso'}`,k]);}
+    P.gr[id]=b;const h=P.hold[id]=P.hold[id]||[0,0,0,0,0,0];for(let g=1;g<=5;g++)h[g]=b>=g?h[g]+1:0;
+    if(consOf(id)>c0)news+=`<p>♛ <b>${x[1]}</b> consacrato: il grado ${GN[consOf(id)]} è tuo per sempre.</p>`;});
+  const old=titleNow();P.rating=Math.max(0,P.rating+d);P.elo=Math.max(100,(P.elo||1000)+E);
+  const r=rankOf(P.rating);let ch='';
+  if(r>P.rank){P.rank=r;P.prot=3;ch='up';}
+  else if(r<P.rank&&P.prot<=0){P.rank=r;ch='down';}
+  else if(P.prot>0)P.prot--;
+  const t=titleNow();
+  const msg=ch==='up'?`Nuovo titolo: <b>${t.name}</b>. È protetto per 3 partite.`:ch==='down'?`Sei stato declassato: ora sei <b>${t.name}</b>.`:rankOf(P.rating)<P.rank?`Sei sotto la soglia di <b>${t.beast}</b>: ${P.prot?'ancora '+P.prot+(P.prot===1?' partita':' partite')+' di protezione.':'se non risali con la prossima partita lo perdi.'}`:t.name!==old.name?(d>0?`Sali a <b>${t.name}</b>.`:`Scendi a <b>${t.name}</b>.`):`Resti <b>${t.name}</b>.`;
   saveP();
-  return arc+`<div class="eyebrow">King Points</div><div class="recap">${K.items.map(x=>`<div><span>${x[0]}</span><b class="${cls(x[1])}">${sgn(x[1])}</b></div>`).join('')}<div><span>Totale${K.mult!==1?' (×'+String(K.mult).replace('.',',')+')':''}</span><b class="${cls(d)}">${sgn(d)} KP</b></div><div><span>ELO</span><b>${P.elo} <em class="${cls(E)}">${sgn(E)}</em></b></div></div><p>Hai ${P.rating} King Points.${after!==before?(d<0?` Sei stato declassato: ora sei <b>${after}</b>.`:` Nuovo titolo: <b>${after}</b>.`):''}</p>`;
+  return arc+`<div class="eyebrow">King Points</div><div class="recap">${K.items.map(x=>`<div><span>${x[0]}</span><b class="${cls(x[1])}">${sgn(x[1])}</b></div>`).join('')}<div><span>Totale</span><b class="${cls(d)}">${sgn(d)} KP</b></div><div><span>ELO</span><b>${P.elo} <em class="${cls(E)}">${sgn(E)}</em></b></div></div><div class="tnow">${emblem(t.beast,54)}<p>${msg}<br>${nfmt(P.rating)} King Points.</p></div>${news}`;
 }
+const nfmt=n=>Number(n).toLocaleString('it-IT');
 const HEARTP='M24 40 L9 24 A8.5 8.5 0 0 1 24 15 A8.5 8.5 0 0 1 39 24 Z';
 const SEALICO={
   perfect:['M17 7 h14 a4 4 0 0 1 4 4 v26 a4 4 0 0 1 -4 4 h-14 a4 4 0 0 1 -4 -4 v-26 a4 4 0 0 1 4 -4 Z','','','4 5'],
   slam:['M11 42 L29 18 M27 12 a6.5 6.5 0 1 0 13 0 a6.5 6.5 0 1 0 -13 0 M33.5 2 v4 M31.5 4 h4 M20 24 l6 5 M8 39 l6 5'],
   forced:['M9 24 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 M24 4 v8 M24 36 v8 M4 24 h8 M36 24 h8','M24 31 L17.5 24.5 A3.8 3.8 0 0 1 24 20.5 A3.8 3.8 0 0 1 30.5 24.5 Z','#d62839'],
-  wins:['M24 44 C12 38 9 28 9 12 L24 7 L39 12 C39 28 36 38 24 44 Z M17 27 L16 17 L21 21 L24 15 L27 21 L32 17 L31 27 Z'],
-  ghost:['M6 18 Q24 9 42 18 Q42 33 31 33 Q26 33 24 26 Q22 33 17 33 Q6 33 6 18 Z M13 22 q4 -3 7 1 M28 23 q3 -4 7 -1'],
-  martyr:[HEARTP+' M24 3 V45 M17 9 H31'],
-  architect:['M21 9 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0 M23 12 L12 41 M25 12 L36 41 M15 33 Q24 39 33 33'],
   comeback:['M12 6 H36 M12 42 H36 M15 6 C15 19 33 29 33 42 M33 6 C33 19 15 29 15 42','M19 39 Q24 31 29 39 Z','#f2b84b'],
-  superWins:['M8 32 L6 12 L17 22 L24 8 L31 22 L42 12 L40 32 Z','M24 35 Q19 42 24 45 Q29 42 24 35 Z','#d62839'],
-  clean:['M15 43 H31 M16 43 V26 L11 20 a3 3 0 0 1 5 -3 l2 3 V10 a2.5 2.5 0 0 1 5 0 V20 V7 a2.5 2.5 0 0 1 5 0 V20 V10 a2.5 2.5 0 0 1 5 0 V30 Q33 39 30 43'],
-  cappotto:['M18 7 Q24 11 30 7 L42 40 L36 35 L30 42 L24 35 L18 42 L12 35 L6 40 Z'],
-  boia:['M24 5 V44 M20 44 H28 M24 12 Q13 8 7 12 Q12 21 7 31 Q13 35 24 30 M24 12 Q35 8 41 12 Q36 21 41 31 Q35 35 24 30'],
   banker:['M9 24 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 M24 15 L31 24 L24 33 L17 24 Z'],
   cold:[HEARTP+' M24 20 V34 M18 23.5 L30 30.5 M30 23.5 L18 30.5'],
   lampo:['M27 5 L12 27 H22 L19 43 L36 20 H26 Z'],
   champ:['M15 8 H33 V17 A9 9 0 0 1 15 17 Z M15 11 H9 Q9 19 16 20 M33 11 H39 Q39 19 32 20 M24 26 V34 M16 40 H32'],
   pollo:['M36 8 C18 10 10 24 12 40 C26 36 38 26 36 8 Z M12 40 L29 19'],
-  broken:[HEARTP+' M24 15 L20 23 L27 27 L22 36']};
+  broken:[HEARTP+' M24 15 L20 23 L27 27 L22 36'],
+  magnet:['M11 7 V26 A13 13 0 0 0 37 26 V7 H28 V26 A4 4 0 0 1 20 26 V7 Z M11 15 H20 M28 15 H37'],
+  naked:['M11 35 L4 17 L17 21 L20 7 L31 17 L43 9 L42 29 Z M8 43 L42 36'],
+  crash:['M8 44 H40 M17 44 L23 14 L39 17 L32 44 M23 14 L22 7 L28 8 L27 12 L33 13 L34 9 L40 10 L39 17 M22 29 L28 24 L27 33 L33 30'],
+  deserter:['M10 44 V5 H31 V12 M31 36 V44 H10 M10 5 L22 10 V47 L10 44 M29 24 H44 M38 18 L44 24 L38 30']};
 const RINGC={Bronzo:'bronze',Argento:'silver',Oro:'gold',Diamante:'diamond',Leggenda:'legend'};
 function sealTip(el){document.querySelectorAll('.medal.sel').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');const t=document.getElementById('sealInfo');if(t)t.innerHTML='<b>'+el.dataset.n+'</b> '+el.dataset.d;}
 function medal(x){
-  const n=P[x[0]]||0,ti=TIERS.find(t=>n>=t[0]),nx=TIERS.slice().reverse().find(t=>n<t[0]),ic=SEALICO[x[0]]||[''],sh=!!x[3];
-  const left=sh?((P.shame||{})[x[0]]||0):0;
-  const ring=sh?(left?'shame':'off'):ti?RINGC[ti[1]]:'off';
-  const lab=sh?(left?(left===1?'Ancora 1 partita':'Ancora '+left+' partite'):n?'Scontato':'Mai successo'):ti?ti[1]:'Da sbloccare';
-  return `<button type="button" class="medal ${ring}" onclick="sealTip(this)" data-n="${x[1].replace(/"/g,'&quot;')}" data-d="${x[2].replace(/"/g,'&quot;')}"><span class="ring"><span class="face"><svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${ic[1]?`<path d="${ic[1]}" fill="${ic[2]}" stroke="none"/>`:''}<path d="${ic[0]}"${ic[3]?` stroke-dasharray="${ic[3]}"`:''}/></svg></span></span><b>${x[1]}</b><em>${lab}</em><small>${sh?(n===1?'1 volta in tutto':n+' volte in tutto'):n+(nx?' / '+nx[0]:'')}</small></button>`;}
+  const id=x[0],n=P[id]||0,sh=!!x[3],ic=SEALICO[id]||[''],lit=sh?(P.sh[id]||0):0,g=sh?0:gradeOf(n),c=sh?0:consOf(id),wait=g&&g>c?HOLDN-((P.hold[id]||[])[g]||0):0;
+  const ring=sh?(lit?'shame':'off'):g?RINGC[GN[g]]:'off';
+  const lab=sh?(lit?'Acceso':n?'Spento':'Mai successo'):g?GN[g]:'Da sbloccare';
+  const sub=sh?(n===1?'1 volta in tutto':n+' volte in tutto'):n+(g<5?' / '+TH[g+1]:'');
+  const how=x[2]+(sh?SHAMEHOW+(lit?` Ora sei a ${lit}.`:''):g?(c===g?` Il grado ${GN[g]} è consacrato: non puoi perderlo.`:` ${GN[g]} consacrato tra ${wait} ${wait===1?'partita':'partite'}.`+(c?` ${GN[c]} è già tuo per sempre.`:'')):'');
+  return `<button type="button" class="medal ${ring}" onclick="sealTip(this)" data-n="${x[1]}" data-d="${how.replace(/"/g,'&quot;')}"><span class="ring"><span class="face"><svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${ic[1]?`<path d="${ic[1]}" fill="${ic[2]}" stroke="none"/>`:''}<path d="${ic[0]}"${ic[3]?` stroke-dasharray="${ic[3]}"`:''}/></svg></span>${lit?`<i>${lit}</i>`:c&&c===g?'<i class="cr">♛</i>':''}</span><b>${x[1]}</b><em>${lab}</em><small>${sub}</small></button>`;}
 function profileSheet(){
-  const t=titleOf(P.rating),pct=t.next?Math.round(100*(P.rating-t.min)/(t.next[0]-t.min)):100,nf=n=>Number(n).toLocaleString('it-IT');
+  const t=titleNow(),pct=t.next?Math.max(0,Math.min(100,Math.round(100*(P.rating-t.min)/(t.next[0]-t.min)))):100,nf=nfmt;
   const got=SEALS.filter(x=>(P[x[0]]||0)>0&&!x[3]).length,tot=SEALS.filter(x=>!x[3]).length;
   return `<div class="prof"><div class="phead"><span class="pav">${NAMES[0][0]}</span><div><h2>Il tuo profilo</h2><span>${nf(P.games)} partite · ${nf(P.wins)} vittorie</span></div></div>`+
-    `<div class="plevel"><div class="pcard3"><i aria-hidden="true"></i><div class="pc ${t.suit&&red(t.suit)?'red':''}"><span class="r">${t.mark}${t.suit?`<small>${SYM[t.suit]}</small>`:''}</span><span class="big" aria-hidden="true">${t.suit?SYM[t.suit]:'♛'}</span></div></div>`+
-    `<div class="pl"><span class="eyebrow">Titolo</span><b>${t.name}</b><div class="bar"><i style="width:${pct}%"></i></div><span>${nf(P.rating)} King Points${t.next?` · ne mancano ${nf(t.next[0]-P.rating)} per ${t.next[1]}`:''}</span></div></div>`+
-    `<div class="ladder">${TITLES.slice().reverse().map(x=>`<span class="${x[1]===t.rank?'cur':P.rating>=x[0]?'done':''}">${x[2]}</span>`).join('')}</div>${t.suit?`<div class="ladder div">${DIV.map((x,k)=>`<span class="${k===t.div?'cur':k<t.div?'done':''}">${SYM[x]} ${SNAME[x]}</span>`).join('')}</div>`:''}`+
+    `<div class="plevel">${emblem(t.beast,92)}<div class="pl"><span class="eyebrow">Titolo</span><b>${t.name}${t.suit?` <span class="${red(t.suit)?'rs':''}">${SYM[t.suit]}</span>`:''}</b><div class="bar"><i style="width:${pct}%"></i></div><span>${nf(P.rating)} King Points${t.next?` · ne mancano ${nf(t.next[0]-P.rating)} per ${t.next[1]}`:''}</span>${P.prot?`<span>Protetto per ${P.prot} ${P.prot===1?'partita':'partite'}</span>`:''}</div></div>`+
+    `<div class="beasts">${TITLES.map((x,k)=>`<div class="${k===t.i?'cur':k<t.i?'done':'no'}">${emblem(x[1],40)}<b>${x[1]}</b><small>${x[0]>=1000?nf(x[0]/1000)+'k':x[0]}</small></div>`).join('')}</div>${t.suit?`<div class="ladder div">${DIV.map((x,k)=>`<span class="${k===t.div?'cur':k<t.div?'done':''}">${SYM[x]} ${SNAME[x]}</span>`).join('')}</div>`:''}`+
     `<div class="stats three">${[['King Points',nf(P.rating)],['ELO',nf(P.elo||1000)],['Arcade',P.arcade+'/100']].map(x=>`<div><b>${x[1]}</b><span>${x[0]}</span></div>`).join('')}</div>`+
-    `<div class="pmini"><span><b>${nf(P.games)}</b> partite</span><span><b>${nf(P.wins)}</b> vittorie</span><span><b>${nf(P.hands)}</b> mani</span></div>`+
     `<div class="psec"><h3>Sigilli</h3><span>${got} di ${tot} ottenuti</span></div><div class="medals">${SEALS.filter(x=>!x[3]).map(medal).join('')}</div>`+
     `<div class="psec"><h3>Sigilli della vergogna</h3></div><div class="medals">${SEALS.filter(x=>x[3]).map(medal).join('')}</div>`+
-    `<p id="sealInfo" class="sealinfo" aria-live="polite">Tocca un sigillo per sapere come si ottiene.</p>`+
-    `<p class="pnote">I progressi sono salvati solo su questo dispositivo.</p></div>`;
+    `<p id="sealInfo" class="sealinfo" aria-live="polite">Tocca un sigillo per sapere come sale e come scende.</p>`+
+    `<p class="pnote">Per ora la carriera è una prova contro i bot, salvata su questo dispositivo. Ripartirà da zero con le partite online.</p></div>`;
 }
 const sgn=n=>(n>0?'+':n<0?'−':'')+Math.abs(n);
 const cls=n=>n>0?'pos':n<0?'neg':'';
@@ -406,7 +445,7 @@ async function runTricks(){
       const el=$('trick'),v=[[0,130],[130,0],[0,-130],[-130,0]][w];
       el.style.setProperty('--wx',v[0]+'px');el.style.setProperty('--wy',v[1]+'px');el.classList.add('collect');SFX.take();
       await sleep(380);
-      const fid=forcedId(G);if(fid&&w!==0&&G.trick.some(t=>t.p===0&&t.card.id===fid)){P.forced++;if(fid==='h13'&&G.scores[w]===Math.max(...G.scores))P.boia++;saveP();}
+      const fid=forcedId(G),fx=fid&&G.trick.find(t=>t.card.id===fid);if(fx&&fx.p!==w)G.dump={p:fx.p,w,id:fid};
       resolveTrick(G);renderAll();
     }
   }
@@ -457,7 +496,7 @@ async function run(){
       const cs=G.choice||G.own?choiceState(G):null;
       if(cs){G.forceD=cs.forced?G.handIdx%4:cs.chooser;G.forceC=cs.forced||'no_tricks';}
       if(G.seq){G.forceC=G.seq[G.handIdx];G.forceD=G.handIdx%4;}
-      deal(G);G.bets=null;setStatus('');dealAnim=true;renderAll();SFX.deal();setTimeout(()=>{dealAnim=false;},1300);
+      deal(G);G.bets=null;G.dump=null;setStatus('');dealAnim=true;renderAll();SFX.deal();setTimeout(()=>{dealAnim=false;},1300);
       try{
         if(cs&&!cs.forced)await chooseContract(cs);
         await intro();
@@ -486,8 +525,8 @@ async function run(){
 }
 function start(state){
   tok++;pick=null;pendRej=null;restart=false;trickShown=0;G=state;G.done=true;
-  ['Livia','Enzo','Marta'].forEach((n,i)=>{NAMES[i+1]=G.tour&&G.tour.stage===2&&G.tour.names?G.tour.names[i]:n;});P0=Object.assign({},P);
-  G.diff=G.diff||diff;G.arcade=G.arcade||0;G.track=G.track||{everFirst:false,lastAfterDomino:false,bigHit:false};
+  ['Livia','Enzo','Marta'].forEach((n,i)=>{NAMES[i+1]=G.tour&&G.tour.stage===2&&G.tour.names?G.tour.names[i]:n;});
+  G.diff=G.diff||diff;G.arcade=G.arcade||0;G.track=G.track||{};
   $('panel').hidden=true;$('modal').hidden=true;$('modal').onclick=null;$('trick').innerHTML='';
   run();
 }
@@ -539,7 +578,7 @@ function home(){
   const IC={gioca:'<rect x="4" y="5" width="11" height="15" rx="2" transform="rotate(-8 9 12)"></rect><rect x="10" y="4" width="11" height="15" rx="2" transform="rotate(10 15 11)"></rect>',amici:'<circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 5a3.5 3.5 0 0 1 0 6.5M18 14.8c2 .7 3.2 2.4 3.5 5.2"></path>',gara:'<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1.5 4.5 3.5 5M17 6h3c0 3-1.5 4.5-3.5 5M12 14v4M8 20h8"></path>',profile:'<circle cx="12" cy="8" r="4"></circle><path d="M4 21c.8-4.2 4-6.5 8-6.5s7.2 2.3 8 6.5"></path>'};
   const navB=(v,k,t)=>`<button type="button" class="${k===homeTab?'cur':''}" data-v="${v}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>${t}</button>`;
   const mode=(v,t,d)=>`<button type="button" data-v="${v}"><b>${t}</b><small>${d}</small></button>`;
-  const pr=askModal(`<div class="hometop"><button type="button" class="chip pl" data-v="diff">Bot: ${DIFFN[diff]}</button><span class="chip"><span class="avc">${NAMES[0][0]}</span>${P.rating} KP</span></div>`+
+  const pr=askModal(`<div class="hometop"><button type="button" class="chip pl" data-v="diff">Bot: ${DIFFN[diff]}</button><button type="button" class="chip pt" data-v="profile">${emblem(titleNow().beast,30)}${titleNow().name}</button></div>`+
     `<div class="hero"><div class="herof"><div class="hero3d"><div class="hc back"></div><div class="hc q"><i>Q<small>${SYM.s}</small></i></div><div class="hc k"><i>K<small>${SYM.h}</small></i><div class="mid">${CROWN}<span>${SYM.h}</span></div></div></div></div></div>`+
     `<h1 class="lockup"><span>King</span><em>Royale</em></h1>`+
     (ok?`<button class="btn ghost" type="button" data-v="resume">Continua ${sv.arcade?'l\'Arcade':'la partita'}: mano ${sv.handIdx+1} di ${totalHands(sv)}</button>`:'')+
@@ -575,6 +614,8 @@ const ABIL=[['Difesa Perfetta: nessuna penalità',[['No Prese','+75'],['No Cuori
   ['Lo Schianto: prendi tutte le penalità',[['No Prese','−75'],['No Cuori','−60'],['No Re e Fanti','−40'],['No Donne','−30']]],
   ['Nelle Dichiarazioni vale solo la voce più alta',[['7-9 prese','+25'],['10-12 prese','+75'],['Il Mercenario: compri e fai 5 prese più della promessa','+100'],['Chiamata del Sovrano: 10 prese','+150 / −150'],['Il Cappotto: tutte e 13 le prese','+1.000'],['Promessa Infranta: compri e fai meno prese','−200']]],
   ['Scommessa e scelte',[['La Scommessa di chiudere senza penalità','+50 / −100'],['Scelta Libera: il Domino o La Più Prese scelti da te','+100 / −200']]],
+  ['Colpi speciali',[[`Colpo Doppio: scarichi Re di Cuori e 8 di Quadri`,'+100'],['La Vendetta: rifili una carta pesante a chi te ne aveva rifilata una','+50'],['Mani Bucate: compri e non mantieni 2 volte','−150'],['A Bocca Asciutta: zero prese nella Più Prese','−50'],['Doppia Beffa: prendi tutte e due le Ultime Due','−50']]],
+  ['Serie, da una partita all\'altra',[['In Serie: 3 vittorie di fila, poi 5','+300, +1.000'],['Il Fuggitivo: 10 partite senza prendere il Re di Cuori','+200'],['La Calamita: Re di Cuori in 3 partite di fila, poi 5','−150, −500']]],
   ['A fine partita',[[`L'Intoccabile: nessuna penalità in tutte le negative. Non vale nella Lampo`,'+1.000'],[`Generale d'Armata: più prese di tutti nelle mani positive`,'+150'],['Lo Zimbello Reale: il peggiore nelle negative','−100']]]];
 function rulesSheet(){
   const seen={},L=!!(G&&G.seq),I=L?INFOL:INFO,rule=(t,v,d)=>`<div class="rule"><h3>${t}<span>${v}</span></h3><p>${d}</p></div>`;
@@ -583,7 +624,7 @@ function rulesSheet(){
     `<div class="eyebrow">Le modalità</div>`+rule('Partita Lampo','7 mani','Due negative a sorte, Domino corto e quattro Dichiarazioni, una a testa. Ha punteggi suoi, più bassi.')+rule('King','13 mani','Le mani in ordine fisso.')+
     rule('Doppio King Automatico','26 mani','La sequenza del King giocata due volte.')+rule('Doppio King a Scelta Libera','26 mani','A turno il mazziere guarda le carte e sceglie. Ognuno sceglie 4 mani dal mazzo comune (le negative due volte, un Domino e una Più Prese) e 2 Dichiarazioni. Il Domino torna in automatico alla 13ª mano, La Più Prese alla 26ª.')+
     rule('Super King','52 mani','Ognuno ha le sue 13 mani e al suo turno sceglie quale giocare.')+
-    `<div class="eyebrow">I Punti Abilità</div><p>I King Points sono la tua carriera: dipendono da come arrivi (Punti Vittoria) e da come giochi (Punti Abilità). Non cambiano i punti della partita.</p>`+
+    `<div class="eyebrow">I Punti Abilità</div><p>I King Points sono la tua carriera: dipendono da come arrivi (Punti Vittoria) e da come giochi (Punti Abilità). Non cambiano i punti della partita. Decidono il titolo, da Corvo a King: un titolo nuovo è protetto per 3 partite, poi si può perdere.</p>`+
     ABIL.map(g=>`<p><b>${g[0]}</b></p><div class="recap">${g[1].map(x=>`<div><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div>`).join('');
 }
 function menuSheet(confirmNew){

@@ -1,5 +1,5 @@
 /* King Royale: cache dell'app. Cambia VERSION a ogni aggiornamento per far arrivare i file nuovi. */
-const VERSION='king-royale-7';
+const VERSION='king-royale-8';
 const FILES=['./','index.html','css/style.css','js/engine.js','js/app.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==VERSION).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});
