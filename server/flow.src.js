@@ -101,7 +101,7 @@ export function act(S,p,id,v){
   return advance(S);
 }
 /* il bot prende il posto di chi non risponde, finché non torna */
-export function away(S,p){S.away[p]=true;push(S,{t:'away',p,on:true});return advance(S);}
+export function away(S,p){S.away[p]=true;push(S,{t:'away',p,on:true});return S.need&&S.need.p!==p?S:advance(S);}
 export function back(S,p){if(S.away[p]||S.auto[p]){const w=S.away[p];S.away[p]=S.auto[p]=false;if(w)push(S,{t:'away',p,on:false});}return S;}
 export function finish(S,p){if(S.G.seq||S.phase!=='play'||S.G.hands[p].length>4||S.away[p])throw new Error('non ora');S.auto[p]=true;return S.need&&S.need.p===p?advance(S):S;}
 /* secondi per rispondere: 30 più il tempo per vedere le animazioni */
